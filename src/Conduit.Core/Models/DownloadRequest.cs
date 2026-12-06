@@ -2,7 +2,7 @@ namespace Conduit.Core.Models;
 
 public sealed class DownloadRequest
 {
-    public required string Url { get; init; }
+    public string Url { get; init; } = string.Empty;
     public string? DestinationDirectory { get; init; }
     public string? FileNameOverride { get; init; }
     public int? ConnectionCount { get; init; }

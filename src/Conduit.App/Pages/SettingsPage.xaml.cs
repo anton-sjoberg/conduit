@@ -1,14 +1,35 @@
+using Conduit.App.Services;
+using Conduit.App.ViewModels;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.UI.Xaml;
 using Microsoft.UI.Xaml.Controls;
 
-// To learn more about WinUI, the WinUI project structure,
-// and more about our project templates, see: http://aka.ms/winui-project-info.
-
-namespace Conduit_App.Pages;
+namespace Conduit.App.Pages;
 
 public sealed partial class SettingsPage : Page
 {
+    private readonly ShellService _shellService;
+
+    public SettingsViewModel ViewModel { get; }
+
     public SettingsPage()
     {
+        ViewModel = App.Services.GetRequiredService<SettingsViewModel>();
+        _shellService = App.Services.GetRequiredService<ShellService>();
         InitializeComponent();
+    }
+
+    private async void BrowseDefaultFolder_Click(object sender, RoutedEventArgs e)
+    {
+        if (App.MainWindow is null)
+        {
+            return;
+        }
+
+        var picked = await _shellService.PickFolderAsync(App.MainWindow.WindowHandle);
+        if (!string.IsNullOrWhiteSpace(picked))
+        {
+            ViewModel.DefaultDownloadDirectory = picked;
+        }
     }
 }

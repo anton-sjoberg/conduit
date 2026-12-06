@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<ContentDialog
+    x:Class="Conduit.App.Dialogs.AddDownloadDialog"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    Title="Add Download"
+    CloseButtonText="Cancel"
+    DefaultButton="Primary"
+    IsPrimaryButtonEnabled="False"
+    PrimaryButtonClick="ContentDialog_PrimaryButtonClick"
+    PrimaryButtonText="Download"
+    Style="{StaticResource DefaultContentDialogStyle}"
+    mc:Ignorable="d">
+
+    <ScrollViewer MaxHeight="540" VerticalScrollBarVisibility="Auto">
+        <StackPanel Width="480" Spacing="14">
+            <!-- URL Input -->
+            <StackPanel Spacing="6">
+                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Download URL" />
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox
+                        x:Name="UrlTextBox"
+                        PlaceholderText="https://example.com/file.iso"
+                        TextChanged="UrlTextBox_TextChanged" />
+                    <Button
+                        x:Name="ProbeButton"
+                        Grid.Column="1"
+                        Click="ProbeButton_Click"
+                        Content="Probe"
+                        ToolTipService.ToolTip="Fetch filename, size, and multi-connection support" />
+                </Grid>
+            </StackPanel>
+
+            <!-- Live Metadata Probe Preview -->
+            <Border
+                x:Name="ProbePreviewCard"
+                Padding="12"
+                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                BorderThickness="1"
+                CornerRadius="8"
+                Visibility="Collapsed">
+                <Grid ColumnSpacing="12">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="Auto" />
+                        <ColumnDefinition Width="*" />
+                    </Grid.ColumnDefinitions>
+
+                    <ProgressRing
+                        x:Name="ProbeProgressRing"
+                        Width="20"
+                        Height="20"
+                        IsActive="False"
+                        Visibility="Collapsed" />
+
+                    <FontIcon
+                        x:Name="ProbeStatusIcon"
+                        FontSize="18"
+                        Glyph="&#xE946;"
+                        Visibility="Collapsed" />
+
+                    <StackPanel Grid.Column="1" Spacing="4">
+                        <TextBlock
+                            x:Name="ProbeTitleText"
+                            Style="{StaticResource BodyStrongTextBlockStyle}"
+                            TextTrimming="CharacterEllipsis" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBlock
+                                x:Name="ProbeSizeText"
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}" />
+                            <Border
+                                x:Name="RangeBadge"
+                                Padding="6,2"
+                                CornerRadius="4"
+                                Visibility="Collapsed">
+                                <TextBlock
+                                    x:Name="RangeBadgeText"
+                                    FontSize="11"
+                                    FontWeight="SemiBold" />
+                            </Border>
+                        </StackPanel>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!-- Save Folder -->
+            <StackPanel Spacing="6">
+                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Save to folder" />
+                <Grid ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <TextBox x:Name="FolderTextBox" IsReadOnly="False" />
+                    <Button
+                        x:Name="BrowseFolderButton"
+                        Grid.Column="1"
+                        Click="BrowseFolderButton_Click"
+                        Content="Browse..." />
+                </Grid>
+            </StackPanel>
+
+            <!-- Custom Filename Override -->
+            <StackPanel Spacing="6">
+                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Filename (optional override)" />
+                <TextBox
+                    x:Name="FileNameTextBox"
+                    PlaceholderText="Leave blank to use server filename" />
+            </StackPanel>
+
+            <!-- Connections Slider -->
+            <StackPanel Spacing="4">
+                <Grid>
+                    <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Connections" />
+                    <TextBlock
+                        x:Name="ConnectionsValueText"
+                        HorizontalAlignment="Right"
+                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                        Text="8" />
+                </Grid>
+                <Slider
+                    x:Name="ConnectionsSlider"
+                    Maximum="16"
+                    Minimum="1"
+                    SnapsTo="StepValues"
+                    StepFrequency="1"
+                    TickFrequency="1"
+                    ValueChanged="ConnectionsSlider_ValueChanged"
+                    Value="8" />
+            </StackPanel>
+
+            <!-- Optional Custom Headers -->
+            <Expander HorizontalAlignment="Stretch" Header="Custom HTTP headers (optional)">
+                <StackPanel Spacing="10">
+                    <TextBox
+                        x:Name="RefererTextBox"
+                        Header="Referer"
+                        PlaceholderText="https://example.com/" />
+                    <TextBox
+                        x:Name="UserAgentTextBox"
+                        Header="User-Agent"
+                        PlaceholderText="Conduit/1.0" />
+                    <TextBox
+                        x:Name="CookieTextBox"
+                        Header="Cookie"
+                        PlaceholderText="session=..." />
+                    <TextBox
+                        x:Name="ExtraHeadersTextBox"
+                        AcceptsReturn="True"
+                        Header="Additional headers (Header: Value per line)"
+                        MinHeight="64"
+                        PlaceholderText="Authorization: Bearer ..."
+                        TextWrapping="Wrap" />
+                </StackPanel>
+            </Expander>
+        </StackPanel>
+    </ScrollViewer>
+</ContentDialog>

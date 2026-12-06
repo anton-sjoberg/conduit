@@ -1,38 +1,86 @@
-﻿using Microsoft.UI.Xaml;
-using Microsoft.UI.Xaml.Controls;
-using Microsoft.UI.Xaml.Data;
-using Microsoft.UI.Xaml.Input;
-using Microsoft.UI.Xaml.Media;
-using Microsoft.UI.Xaml.Navigation;
+using Conduit.App.Services;
+using Conduit.App.ViewModels;
+using Conduit.Core.Engine;
+using Conduit.Core.Persistence;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.UI.Xaml;
 
-// To learn more about WinUI, the WinUI project structure,
-// and more about our project templates, see: http://aka.ms/winui-project-info.
+namespace Conduit.App;
 
-namespace Conduit_App;
-
-/// <summary>
-/// Provides application-specific behavior to supplement the default Application class.
-/// </summary>
 public partial class App : Application
 {
-    private Window? _window;
-    
-    /// <summary>
-    /// Initializes the singleton application object.  This is the first line of authored code
-    /// executed, and as such is the logical equivalent of main() or WinMain().
-    /// </summary>
+    public static IServiceProvider Services { get; private set; } = null!;
+    public static MainWindow? MainWindow { get; private set; }
+
     public App()
     {
         InitializeComponent();
+
+        var serviceCollection = new ServiceCollection();
+        ConfigureServices(serviceCollection);
+        Services = serviceCollection.BuildServiceProvider();
+
+        UnhandledException += OnUnhandledException;
     }
 
-    /// <summary>
-    /// Invoked when the application is launched.
-    /// </summary>
-    /// <param name="args">Details about the launch request and process.</param>
-    protected override void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
+    private static void ConfigureServices(IServiceCollection services)
     {
-        _window = new MainWindow();
-        _window.Activate();
+        services.AddSingleton<DownloadManager>(_ => new DownloadManager());
+        services.AddSingleton<ShellService>();
+        services.AddSingleton<NotificationService>();
+        services.AddSingleton<MainViewModel>();
+        services.AddSingleton<SettingsViewModel>();
+    }
+
+    protected override void OnLaunched(LaunchActivatedEventArgs args)
+    {
+        var notifications = Services.GetRequiredService<NotificationService>();
+        notifications.Initialize();
+
+        var downloadManager = Services.GetRequiredService<DownloadManager>();
+        downloadManager.DownloadCompleted += snapshot => notifications.ShowDownloadCompleted(snapshot);
+
+        MainWindow = new MainWindow();
+        MainWindow.Activate();
+
+        _ = InitializeEngineAsync(downloadManager, MainWindow);
+    }
+
+    private static async Task InitializeEngineAsync(DownloadManager manager, MainWindow window)
+    {
+        try
+        {
+            await manager.InitializeAsync();
+            window.DispatcherQueue.TryEnqueue(() =>
+            {
+                Services.GetRequiredService<SettingsViewModel>().LoadFromManager();
+                window.ApplySettingsAfterLoad(manager.Settings);
+                Services.GetRequiredService<MainViewModel>().RefreshSnapshotsOnUiThread();
+            });
+        }
+        catch (Exception ex)
+        {
+            LogException("InitializeEngineAsync", ex);
+        }
+    }
+
+    private static void OnUnhandledException(object sender, Microsoft.UI.Xaml.UnhandledExceptionEventArgs e)
+    {
+        LogException("UnhandledException", e.Exception);
+    }
+
+    internal static void LogException(string context, Exception ex)
+    {
+        try
+        {
+            var dir = SettingsStore.GetDefaultDataDirectory();
+            Directory.CreateDirectory(dir);
+            var logPath = Path.Combine(dir, "crash.log");
+            var entry = $"[{DateTimeOffset.Now:O}] {context}: {ex}{Environment.NewLine}{Environment.NewLine}";
+            File.AppendAllText(logPath, entry);
+        }
+        catch
+        {
+        }
     }
 }
