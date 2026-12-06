@@ -34,16 +34,24 @@ public partial class App : Application
 
     protected override void OnLaunched(LaunchActivatedEventArgs args)
     {
-        var notifications = Services.GetRequiredService<NotificationService>();
-        notifications.Initialize();
+        try
+        {
+            var notifications = Services.GetRequiredService<NotificationService>();
+            notifications.Initialize();
 
-        var downloadManager = Services.GetRequiredService<DownloadManager>();
-        downloadManager.DownloadCompleted += snapshot => notifications.ShowDownloadCompleted(snapshot);
+            var downloadManager = Services.GetRequiredService<DownloadManager>();
+            downloadManager.DownloadCompleted += snapshot => notifications.ShowDownloadCompleted(snapshot);
 
-        MainWindow = new MainWindow();
-        MainWindow.Activate();
+            MainWindow = new MainWindow();
+            MainWindow.Activate();
 
-        _ = InitializeEngineAsync(downloadManager, MainWindow);
+            _ = InitializeEngineAsync(downloadManager, MainWindow);
+        }
+        catch (Exception ex)
+        {
+            LogException("OnLaunched", ex);
+            throw;
+        }
     }
 
     private static async Task InitializeEngineAsync(DownloadManager manager, MainWindow window)

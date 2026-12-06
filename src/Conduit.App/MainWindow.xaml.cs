@@ -137,6 +137,11 @@ public sealed partial class MainWindow : Window
 
     private void NavView_SelectionChanged(NavigationView sender, NavigationViewSelectionChangedEventArgs args)
     {
+        if (NavFrame is null)
+        {
+            return;
+        }
+
         if (args.IsSettingsSelected)
         {
             NavFrame.Navigate(typeof(SettingsPage));
