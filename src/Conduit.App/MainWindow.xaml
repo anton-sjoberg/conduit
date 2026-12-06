@@ -40,7 +40,9 @@
             <TitleBar.Content>
                 <AutoSuggestBox
                     x:Name="TitleSearchBox"
-                    Width="340"
+                    MinWidth="120"
+                    MaxWidth="340"
+                    HorizontalAlignment="Stretch"
                     VerticalAlignment="Center"
                     AutomationProperties.Name="Search downloads"
                     PlaceholderText="Search downloads..."
@@ -52,11 +54,13 @@
         <NavigationView
             x:Name="NavView"
             Grid.Row="1"
+            CompactModeThresholdWidth="780"
+            ExpandedModeThresholdWidth="1008"
             IsBackButtonVisible="Collapsed"
             IsPaneToggleButtonVisible="False"
             IsSettingsVisible="True"
             OpenPaneLength="220"
-            PaneDisplayMode="Left"
+            PaneDisplayMode="Auto"
             SelectionChanged="NavView_SelectionChanged">
             <NavigationView.MenuItems>
                 <NavigationViewItem

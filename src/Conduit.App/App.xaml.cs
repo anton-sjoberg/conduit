@@ -14,6 +14,7 @@ public partial class App : Application
 
     public App()
     {
+        ApplySavedStartupTheme();
         InitializeComponent();
 
         var serviceCollection = new ServiceCollection();
@@ -21,6 +22,25 @@ public partial class App : Application
         Services = serviceCollection.BuildServiceProvider();
 
         UnhandledException += OnUnhandledException;
+    }
+
+    private void ApplySavedStartupTheme()
+    {
+        try
+        {
+            var settings = new SettingsStore().Load();
+            if (settings.AppTheme == "Light")
+            {
+                RequestedTheme = ApplicationTheme.Light;
+            }
+            else if (settings.AppTheme == "Dark")
+            {
+                RequestedTheme = ApplicationTheme.Dark;
+            }
+        }
+        catch
+        {
+        }
     }
 
     private static void ConfigureServices(IServiceCollection services)

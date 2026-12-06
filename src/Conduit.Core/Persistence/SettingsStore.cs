@@ -18,6 +18,25 @@ public sealed class SettingsStore
     public static string GetDefaultDataDirectory() =>
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Conduit");
 
+    public ConduitSettings Load()
+    {
+        try
+        {
+            if (!File.Exists(_settingsPath))
+            {
+                return new ConduitSettings();
+            }
+
+            using var fs = new FileStream(_settingsPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+            var loaded = System.Text.Json.JsonSerializer.Deserialize(fs, ConduitJsonContext.Default.ConduitSettings);
+            return loaded?.Clone() ?? new ConduitSettings();
+        }
+        catch
+        {
+            return new ConduitSettings();
+        }
+    }
+
     public async Task<ConduitSettings> LoadAsync(CancellationToken ct = default)
     {
         try

@@ -7,256 +7,313 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     mc:Ignorable="d">
 
-    <ScrollViewer Padding="28,20,28,28">
-        <StackPanel MaxWidth="820" HorizontalAlignment="Stretch" Spacing="20">
-            <TextBlock Style="{StaticResource TitleTextBlockStyle}" Text="Settings" />
+    <ScrollViewer
+        HorizontalScrollBarVisibility="Disabled"
+        HorizontalScrollMode="Disabled"
+        VerticalScrollBarVisibility="Auto">
+        <Grid Padding="28,20,28,28">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" MaxWidth="820" />
+            </Grid.ColumnDefinitions>
 
-            <!-- Storage -->
-            <StackPanel Spacing="8">
-                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Storage" />
+            <StackPanel Spacing="20">
+                <TextBlock
+                    Style="{StaticResource TitleTextBlockStyle}"
+                    Text="Settings"
+                    TextTrimming="CharacterEllipsis"
+                    TextWrapping="NoWrap" />
 
-                <Border
-                    Padding="20,16"
-                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1"
-                    CornerRadius="8">
-                    <Grid ColumnSpacing="16">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Spacing="4">
-                            <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Default download directory" />
-                            <TextBlock
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Style="{StaticResource CaptionTextBlockStyle}"
-                                Text="{x:Bind ViewModel.DefaultDownloadDirectory, Mode=OneWay}"
-                                TextTrimming="CharacterEllipsis" />
-                        </StackPanel>
-                        <Button
-                            Grid.Column="1"
-                            VerticalAlignment="Center"
-                            AutomationProperties.Name="Change default download directory"
-                            Click="BrowseDefaultFolder_Click"
-                            Content="Browse..." />
-                    </Grid>
-                </Border>
-            </StackPanel>
+                <!-- Storage -->
+                <StackPanel Spacing="8">
+                    <TextBlock
+                        Style="{StaticResource BodyStrongTextBlockStyle}"
+                        Text="Storage"
+                        TextWrapping="NoWrap" />
 
-            <!-- Performance & Bandwidth -->
-            <StackPanel Spacing="8">
-                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Performance &amp; Bandwidth" />
-
-                <Border
-                    Padding="20,16"
-                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1"
-                    CornerRadius="8">
-                    <Grid ColumnSpacing="20">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="220" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Spacing="2">
-                            <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Default connections per download" />
-                            <TextBlock
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Style="{StaticResource CaptionTextBlockStyle}"
-                                Text="Parallel byte-range segments with dynamic work-stealing (1 to 16)" />
-                        </StackPanel>
-                        <StackPanel
-                            Grid.Column="1"
-                            VerticalAlignment="Center"
-                            Orientation="Horizontal"
-                            Spacing="12">
-                            <Slider
-                                Width="168"
-                                AutomationProperties.Name="Default connections per download"
-                                Maximum="16"
-                                Minimum="1"
-                                SnapsTo="StepValues"
-                                StepFrequency="1"
-                                Value="{x:Bind ViewModel.DefaultConnectionsPerDownload, Mode=TwoWay}" />
-                            <TextBlock
-                                MinWidth="24"
+                    <Border
+                        Padding="20,16"
+                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8">
+                        <Grid ColumnSpacing="16">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="4">
+                                <TextBlock
+                                    Style="{StaticResource BodyStrongTextBlockStyle}"
+                                    Text="Default download directory"
+                                    TextWrapping="Wrap" />
+                                <TextBlock
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Text="{x:Bind ViewModel.DefaultDownloadDirectory, Mode=OneWay}"
+                                    TextTrimming="CharacterEllipsis"
+                                    TextWrapping="NoWrap"
+                                    ToolTipService.ToolTip="{x:Bind ViewModel.DefaultDownloadDirectory, Mode=OneWay}" />
+                            </StackPanel>
+                            <Button
+                                Grid.Column="1"
                                 VerticalAlignment="Center"
-                                HorizontalTextAlignment="Right"
-                                FontWeight="SemiBold"
-                                Text="{x:Bind ViewModel.DefaultConnectionsPerDownload, Mode=OneWay}" />
-                        </StackPanel>
-                    </Grid>
-                </Border>
+                                AutomationProperties.Name="Change default download directory"
+                                Click="BrowseDefaultFolder_Click"
+                                Content="Browse..." />
+                        </Grid>
+                    </Border>
+                </StackPanel>
 
-                <Border
-                    Padding="20,16"
-                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1"
-                    CornerRadius="8">
-                    <Grid ColumnSpacing="20">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Spacing="2">
-                            <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Maximum concurrent downloads" />
-                            <TextBlock
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Style="{StaticResource CaptionTextBlockStyle}"
-                                Text="Additional downloads stay queued automatically (1 to 10)" />
-                        </StackPanel>
-                        <NumberBox
-                            Grid.Column="1"
-                            Width="120"
-                            VerticalAlignment="Center"
-                            AutomationProperties.Name="Maximum concurrent downloads"
-                            Maximum="10"
-                            Minimum="1"
-                            SmallChange="1"
-                            SpinButtonPlacementMode="Inline"
-                            Value="{x:Bind ViewModel.MaxConcurrentDownloads, Mode=TwoWay}" />
-                    </Grid>
-                </Border>
+                <!-- Performance & Bandwidth -->
+                <StackPanel Spacing="8">
+                    <TextBlock
+                        Style="{StaticResource BodyStrongTextBlockStyle}"
+                        Text="Performance &amp; Bandwidth"
+                        TextWrapping="NoWrap" />
 
-                <Border
-                    Padding="20,16"
-                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1"
-                    CornerRadius="8">
-                    <StackPanel Spacing="12">
+                    <Border
+                        Padding="20,16"
+                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8">
                         <Grid ColumnSpacing="20">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
                             <StackPanel Spacing="2">
-                                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Global bandwidth limit" />
+                                <TextBlock
+                                    Style="{StaticResource BodyStrongTextBlockStyle}"
+                                    Text="Default connections per download"
+                                    TextWrapping="Wrap" />
                                 <TextBlock
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                     Style="{StaticResource CaptionTextBlockStyle}"
-                                    Text="Cap aggregate download speed across all active connections" />
+                                    Text="Parallel byte-range segments with dynamic work-stealing (1 to 16)"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                            <StackPanel
+                                Grid.Column="1"
+                                VerticalAlignment="Center"
+                                Orientation="Horizontal"
+                                Spacing="10">
+                                <Slider
+                                    Width="140"
+                                    AutomationProperties.Name="Default connections per download"
+                                    Maximum="16"
+                                    Minimum="1"
+                                    SnapsTo="StepValues"
+                                    StepFrequency="1"
+                                    Value="{x:Bind ViewModel.DefaultConnectionsPerDownload, Mode=TwoWay}" />
+                                <TextBlock
+                                    MinWidth="22"
+                                    VerticalAlignment="Center"
+                                    FontWeight="SemiBold"
+                                    HorizontalTextAlignment="Right"
+                                    Text="{x:Bind ViewModel.DefaultConnectionsPerDownload, Mode=OneWay}" />
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+
+                    <Border
+                        Padding="20,16"
+                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8">
+                        <Grid ColumnSpacing="20">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="2">
+                                <TextBlock
+                                    Style="{StaticResource BodyStrongTextBlockStyle}"
+                                    Text="Maximum concurrent downloads"
+                                    TextWrapping="Wrap" />
+                                <TextBlock
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Text="Additional downloads stay queued automatically (1 to 10)"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                            <NumberBox
+                                Grid.Column="1"
+                                Width="120"
+                                VerticalAlignment="Center"
+                                AutomationProperties.Name="Maximum concurrent downloads"
+                                Maximum="10"
+                                Minimum="1"
+                                SmallChange="1"
+                                SpinButtonPlacementMode="Inline"
+                                Value="{x:Bind ViewModel.MaxConcurrentDownloads, Mode=TwoWay}" />
+                        </Grid>
+                    </Border>
+
+                    <Border
+                        Padding="20,16"
+                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8">
+                        <StackPanel Spacing="12">
+                            <Grid ColumnSpacing="20">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Spacing="2">
+                                    <TextBlock
+                                        Style="{StaticResource BodyStrongTextBlockStyle}"
+                                        Text="Global bandwidth limit"
+                                        TextWrapping="Wrap" />
+                                    <TextBlock
+                                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                        Style="{StaticResource CaptionTextBlockStyle}"
+                                        Text="Cap aggregate download speed across all active connections"
+                                        TextWrapping="Wrap" />
+                                </StackPanel>
+                                <ToggleSwitch
+                                    Grid.Column="1"
+                                    MinWidth="0"
+                                    VerticalAlignment="Center"
+                                    AutomationProperties.Name="Global bandwidth limit"
+                                    IsOn="{x:Bind ViewModel.IsSpeedLimitEnabled, Mode=TwoWay}"
+                                    OffContent=""
+                                    OnContent="" />
+                            </Grid>
+
+                            <Grid ColumnSpacing="16">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+                                <TextBlock
+                                    VerticalAlignment="Center"
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Text="Speed cap (MB/s)"
+                                    TextWrapping="Wrap" />
+                                <NumberBox
+                                    Grid.Column="1"
+                                    Width="140"
+                                    AutomationProperties.Name="Speed cap in MB per second"
+                                    IsEnabled="{x:Bind ViewModel.IsSpeedLimitEnabled, Mode=OneWay}"
+                                    LargeChange="5"
+                                    Maximum="10000"
+                                    Minimum="0.5"
+                                    SmallChange="0.5"
+                                    SpinButtonPlacementMode="Inline"
+                                    Value="{x:Bind ViewModel.SpeedLimitMegabytesPerSecond, Mode=TwoWay}" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+
+                <!-- Behavior & Appearance -->
+                <StackPanel Spacing="8">
+                    <TextBlock
+                        Style="{StaticResource BodyStrongTextBlockStyle}"
+                        Text="Behavior &amp; Appearance"
+                        TextWrapping="NoWrap" />
+
+                    <Border
+                        Padding="20,16"
+                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8">
+                        <Grid ColumnSpacing="20">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="Auto" />
+                            </Grid.ColumnDefinitions>
+                            <StackPanel Spacing="2">
+                                <TextBlock
+                                    Style="{StaticResource BodyStrongTextBlockStyle}"
+                                    Text="Clipboard URL monitoring"
+                                    TextWrapping="Wrap" />
+                                <TextBlock
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Text="Show a non-intrusive banner when a downloadable HTTP/HTTPS link is copied"
+                                    TextWrapping="Wrap" />
                             </StackPanel>
                             <ToggleSwitch
                                 Grid.Column="1"
                                 MinWidth="0"
                                 VerticalAlignment="Center"
-                                AutomationProperties.Name="Global bandwidth limit"
-                                IsOn="{x:Bind ViewModel.IsSpeedLimitEnabled, Mode=TwoWay}"
+                                AutomationProperties.Name="Clipboard URL monitoring"
+                                IsOn="{x:Bind ViewModel.MonitorClipboard, Mode=TwoWay}"
                                 OffContent=""
                                 OnContent="" />
                         </Grid>
+                    </Border>
 
-                        <Grid ColumnSpacing="16">
+                    <Border
+                        Padding="20,16"
+                        Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                        BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                        BorderThickness="1"
+                        CornerRadius="8">
+                        <Grid ColumnSpacing="20">
                             <Grid.ColumnDefinitions>
                                 <ColumnDefinition Width="*" />
                                 <ColumnDefinition Width="Auto" />
                             </Grid.ColumnDefinitions>
-                            <TextBlock
-                                VerticalAlignment="Center"
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Text="Speed cap (MB/s)" />
-                            <NumberBox
+                            <StackPanel Spacing="2">
+                                <TextBlock
+                                    Style="{StaticResource BodyStrongTextBlockStyle}"
+                                    Text="App theme"
+                                    TextWrapping="Wrap" />
+                                <TextBlock
+                                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                    Style="{StaticResource CaptionTextBlockStyle}"
+                                    Text="Choose how Conduit matches Windows appearance"
+                                    TextWrapping="Wrap" />
+                            </StackPanel>
+                            <ComboBox
                                 Grid.Column="1"
                                 Width="140"
-                                AutomationProperties.Name="Speed cap in MB per second"
-                                IsEnabled="{x:Bind ViewModel.IsSpeedLimitEnabled, Mode=OneWay}"
-                                LargeChange="5"
-                                Maximum="10000"
-                                Minimum="0.5"
-                                SmallChange="0.5"
-                                SpinButtonPlacementMode="Inline"
-                                Value="{x:Bind ViewModel.SpeedLimitMegabytesPerSecond, Mode=TwoWay}" />
+                                VerticalAlignment="Center"
+                                AutomationProperties.Name="App theme"
+                                ItemsSource="{x:Bind ViewModel.ThemeOptions}"
+                                SelectedIndex="{x:Bind ViewModel.SelectedThemeIndex, Mode=TwoWay}" />
                         </Grid>
-                    </StackPanel>
-                </Border>
-            </StackPanel>
-
-            <!-- Behavior & Appearance -->
-            <StackPanel Spacing="8">
-                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Behavior &amp; Appearance" />
-
-                <Border
-                    Padding="20,16"
-                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1"
-                    CornerRadius="8">
-                    <Grid ColumnSpacing="20">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Spacing="2">
-                            <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Clipboard URL monitoring" />
-                            <TextBlock
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Style="{StaticResource CaptionTextBlockStyle}"
-                                Text="Show a non-intrusive banner when a downloadable HTTP/HTTPS link is copied" />
-                        </StackPanel>
-                        <ToggleSwitch
-                            Grid.Column="1"
-                            MinWidth="0"
-                            VerticalAlignment="Center"
-                            AutomationProperties.Name="Clipboard URL monitoring"
-                            IsOn="{x:Bind ViewModel.MonitorClipboard, Mode=TwoWay}"
-                            OffContent=""
-                            OnContent="" />
-                    </Grid>
-                </Border>
-
-                <Border
-                    Padding="20,16"
-                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                    BorderThickness="1"
-                    CornerRadius="8">
-                    <Grid ColumnSpacing="20">
-                        <Grid.ColumnDefinitions>
-                            <ColumnDefinition Width="*" />
-                            <ColumnDefinition Width="Auto" />
-                        </Grid.ColumnDefinitions>
-                        <StackPanel Spacing="2">
-                            <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="App theme" />
-                            <TextBlock
-                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                                Style="{StaticResource CaptionTextBlockStyle}"
-                                Text="Choose how Conduit matches Windows appearance" />
-                        </StackPanel>
-                        <ComboBox
-                            Grid.Column="1"
-                            Width="150"
-                            VerticalAlignment="Center"
-                            AutomationProperties.Name="App theme"
-                            ItemsSource="{x:Bind ViewModel.ThemeOptions}"
-                            SelectedIndex="{x:Bind ViewModel.SelectedThemeIndex, Mode=TwoWay}" />
-                    </Grid>
-                </Border>
-            </StackPanel>
-
-            <!-- About -->
-            <Border
-                Padding="20,16"
-                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
-                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
-                BorderThickness="1"
-                CornerRadius="8">
-                <StackPanel Orientation="Horizontal" Spacing="14">
-                    <Image
-                        Width="36"
-                        Height="36"
-                        Source="ms-appx:///Assets/Square44x44Logo.scale-200.png" />
-                    <StackPanel VerticalAlignment="Center" Spacing="2">
-                        <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Conduit" />
-                        <TextBlock
-                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                            Style="{StaticResource CaptionTextBlockStyle}"
-                            Text="Native Windows 11 multi-segment download manager · .NET 10 &amp; WinUI 3" />
-                    </StackPanel>
+                    </Border>
                 </StackPanel>
-            </Border>
-        </StackPanel>
+
+                <!-- About -->
+                <Border
+                    Padding="20,16"
+                    Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                    BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                    BorderThickness="1"
+                    CornerRadius="8">
+                    <Grid ColumnSpacing="14">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto" />
+                            <ColumnDefinition Width="*" />
+                        </Grid.ColumnDefinitions>
+                        <Image
+                            Width="36"
+                            Height="36"
+                            VerticalAlignment="Center"
+                            Source="ms-appx:///Assets/Square44x44Logo.scale-200.png" />
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="2">
+                            <TextBlock
+                                Style="{StaticResource BodyStrongTextBlockStyle}"
+                                Text="Conduit"
+                                TextWrapping="NoWrap" />
+                            <TextBlock
+                                Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                                Style="{StaticResource CaptionTextBlockStyle}"
+                                Text="Native Windows 11 multi-segment download manager · .NET 10 &amp; WinUI 3"
+                                TextWrapping="Wrap" />
+                        </StackPanel>
+                    </Grid>
+                </Border>
+            </StackPanel>
+        </Grid>
     </ScrollViewer>
 </Page>

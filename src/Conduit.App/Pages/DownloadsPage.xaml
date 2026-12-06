@@ -10,13 +10,14 @@
     NavigationCacheMode="Required"
     mc:Ignorable="d">
 
-    <Grid Padding="28,20,28,20" RowSpacing="16">
+    <Grid Padding="28,20,28,20" RowSpacing="12">
         <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
             <RowDefinition Height="*" />
         </Grid.RowDefinitions>
 
-        <!-- Header & Quick Actions -->
+        <!-- Row 0: Title & Primary Add Download CTA -->
         <Grid ColumnSpacing="16">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="*" />
@@ -26,12 +27,15 @@
             <StackPanel VerticalAlignment="Center" Spacing="2">
                 <TextBlock
                     Style="{StaticResource TitleTextBlockStyle}"
-                    Text="{x:Bind ViewModel.PageTitle, Mode=OneWay}" />
+                    Text="{x:Bind ViewModel.PageTitle, Mode=OneWay}"
+                    TextTrimming="CharacterEllipsis"
+                    TextWrapping="NoWrap" />
                 <StackPanel Orientation="Horizontal" Spacing="10">
                     <TextBlock
                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                         Style="{StaticResource CaptionTextBlockStyle}"
-                        Text="{x:Bind ViewModel.SummarySubtitle, Mode=OneWay}" />
+                        Text="{x:Bind ViewModel.SummarySubtitle, Mode=OneWay}"
+                        TextWrapping="NoWrap" />
                     <StackPanel
                         Orientation="Horizontal"
                         Spacing="4"
@@ -44,67 +48,74 @@
                             FontWeight="SemiBold"
                             Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
                             Style="{StaticResource CaptionTextBlockStyle}"
-                            Text="{x:Bind ViewModel.AggregateSpeedText, Mode=OneWay}" />
+                            Text="{x:Bind ViewModel.AggregateSpeedText, Mode=OneWay}"
+                            TextWrapping="NoWrap" />
                     </StackPanel>
                 </StackPanel>
             </StackPanel>
 
-            <StackPanel
+            <Button
+                x:Name="AddDownloadButton"
                 Grid.Column="1"
                 VerticalAlignment="Center"
-                Orientation="Horizontal"
-                Spacing="8">
-                <Button
-                    x:Name="AddDownloadButton"
-                    AutomationProperties.Name="Add Download"
-                    Click="AddDownloadButton_Click"
-                    Style="{StaticResource AccentButtonStyle}"
-                    ToolTipService.ToolTip="Add a new download (Ctrl+N)">
-                    <StackPanel Orientation="Horizontal" Spacing="8">
-                        <FontIcon FontSize="14" Glyph="&#xE710;" />
-                        <TextBlock Text="Add Download" />
-                    </StackPanel>
-                </Button>
-
-                <Button
-                    AutomationProperties.Name="Pause All"
-                    Command="{x:Bind ViewModel.PauseAllCommand}"
-                    IsEnabled="{x:Bind ViewModel.HasAnyActive, Mode=OneWay}"
-                    ToolTipService.ToolTip="Pause all active downloads">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <FontIcon FontSize="13" Glyph="&#xE769;" />
-                        <TextBlock Text="Pause All" />
-                    </StackPanel>
-                </Button>
-
-                <Button
-                    AutomationProperties.Name="Resume All"
-                    Command="{x:Bind ViewModel.ResumeAllCommand}"
-                    IsEnabled="{x:Bind ViewModel.HasAnyPausedOrFailed, Mode=OneWay}"
-                    ToolTipService.ToolTip="Resume all paused downloads">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <FontIcon FontSize="13" Glyph="&#xE768;" />
-                        <TextBlock Text="Resume All" />
-                    </StackPanel>
-                </Button>
-
-                <Button
-                    AutomationProperties.Name="Clear Completed"
-                    Command="{x:Bind ViewModel.ClearCompletedCommand}"
-                    IsEnabled="{x:Bind ViewModel.HasAnyCompleted, Mode=OneWay}"
-                    ToolTipService.ToolTip="Remove completed and canceled entries from the list">
-                    <StackPanel Orientation="Horizontal" Spacing="6">
-                        <FontIcon FontSize="13" Glyph="&#xE74D;" />
-                        <TextBlock Text="Clear Completed" />
-                    </StackPanel>
-                </Button>
-            </StackPanel>
+                AutomationProperties.Name="Add Download"
+                Click="AddDownloadButton_Click"
+                Style="{StaticResource AccentButtonStyle}"
+                ToolTipService.ToolTip="Add a new download (Ctrl+N)">
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <FontIcon FontSize="14" Glyph="&#xE710;" />
+                    <TextBlock Text="Add Download" TextWrapping="NoWrap" />
+                </StackPanel>
+            </Button>
         </Grid>
 
-        <!-- Virtualized Downloads List -->
+        <!-- Row 1: Responsive Quick Actions CommandBar -->
+        <CommandBar
+            Grid.Row="1"
+            Margin="-12,0,0,0"
+            HorizontalAlignment="Left"
+            Background="Transparent"
+            DefaultLabelPosition="Right"
+            IsOpen="False"
+            OverflowButtonVisibility="Auto">
+            <AppBarButton
+                AutomationProperties.Name="Pause All"
+                Command="{x:Bind ViewModel.PauseAllCommand}"
+                IsEnabled="{x:Bind ViewModel.HasAnyActive, Mode=OneWay}"
+                Label="Pause All"
+                ToolTipService.ToolTip="Pause all active downloads">
+                <AppBarButton.Icon>
+                    <FontIcon Glyph="&#xE769;" />
+                </AppBarButton.Icon>
+            </AppBarButton>
+
+            <AppBarButton
+                AutomationProperties.Name="Resume All"
+                Command="{x:Bind ViewModel.ResumeAllCommand}"
+                IsEnabled="{x:Bind ViewModel.HasAnyPausedOrFailed, Mode=OneWay}"
+                Label="Resume All"
+                ToolTipService.ToolTip="Resume all paused downloads">
+                <AppBarButton.Icon>
+                    <FontIcon Glyph="&#xE768;" />
+                </AppBarButton.Icon>
+            </AppBarButton>
+
+            <AppBarButton
+                AutomationProperties.Name="Clear Completed"
+                Command="{x:Bind ViewModel.ClearCompletedCommand}"
+                IsEnabled="{x:Bind ViewModel.HasAnyCompleted, Mode=OneWay}"
+                Label="Clear Completed"
+                ToolTipService.ToolTip="Remove completed and canceled entries from the list">
+                <AppBarButton.Icon>
+                    <FontIcon Glyph="&#xE74D;" />
+                </AppBarButton.Icon>
+            </AppBarButton>
+        </CommandBar>
+
+        <!-- Row 2: Virtualized Downloads List -->
         <ListView
             x:Name="DownloadsListView"
-            Grid.Row="1"
+            Grid.Row="2"
             IsItemClickEnabled="False"
             ItemsSource="{x:Bind ViewModel.VisibleDownloads}"
             SelectionMode="None">
@@ -153,15 +164,21 @@
                                 </Border>
 
                                 <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="3">
-                                    <StackPanel Orientation="Horizontal" Spacing="8">
+                                    <Grid ColumnSpacing="8">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
+                                        </Grid.ColumnDefinitions>
+
                                         <TextBlock
-                                            MaxWidth="560"
                                             Style="{StaticResource BodyStrongTextBlockStyle}"
                                             Text="{x:Bind FileName, Mode=OneWay}"
                                             TextTrimming="CharacterEllipsis"
+                                            TextWrapping="NoWrap"
                                             ToolTipService.ToolTip="{x:Bind FileName, Mode=OneWay}" />
 
                                         <Border
+                                            Grid.Column="1"
                                             Padding="7,2"
                                             VerticalAlignment="Center"
                                             Background="{x:Bind StatusBadgeBackground, Mode=OneWay}"
@@ -170,15 +187,17 @@
                                                 FontSize="11"
                                                 FontWeight="SemiBold"
                                                 Foreground="{x:Bind StatusBadgeForeground, Mode=OneWay}"
-                                                Text="{x:Bind StatusText, Mode=OneWay}" />
+                                                Text="{x:Bind StatusText, Mode=OneWay}"
+                                                TextWrapping="NoWrap" />
                                         </Border>
-                                    </StackPanel>
+                                    </Grid>
 
                                     <TextBlock
                                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                         Style="{StaticResource CaptionTextBlockStyle}"
                                         Text="{x:Bind SourceHost, Mode=OneWay}"
                                         TextTrimming="CharacterEllipsis"
+                                        TextWrapping="NoWrap"
                                         ToolTipService.ToolTip="{x:Bind Url, Mode=OneWay}" />
                                 </StackPanel>
 
@@ -212,7 +231,7 @@
                                         Visibility="{x:Bind RestartVisibility, Mode=OneWay}">
                                         <StackPanel Orientation="Horizontal" Spacing="6">
                                             <FontIcon FontSize="13" Glyph="&#xE72C;" />
-                                            <TextBlock FontSize="12" Text="Restart" />
+                                            <TextBlock FontSize="12" Text="Restart" TextWrapping="NoWrap" />
                                         </StackPanel>
                                     </Button>
 
@@ -267,38 +286,49 @@
                                 Visibility="{x:Bind ProgressBarVisibility, Mode=OneWay}" />
 
                             <!-- Row 2: Metrics (Size, Speed, ETA, Connections, Percentage) -->
-                            <Grid Grid.Row="2">
+                            <Grid Grid.Row="2" ColumnSpacing="12">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*" />
+                                    <ColumnDefinition Width="Auto" />
+                                </Grid.ColumnDefinitions>
+
                                 <StackPanel Orientation="Horizontal" Spacing="14">
                                     <TextBlock
                                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                         Style="{StaticResource CaptionTextBlockStyle}"
-                                        Text="{x:Bind SizeText, Mode=OneWay}" />
+                                        Text="{x:Bind SizeText, Mode=OneWay}"
+                                        TextWrapping="NoWrap" />
 
                                     <TextBlock
                                         FontWeight="SemiBold"
                                         Foreground="{ThemeResource AccentTextFillColorPrimaryBrush}"
                                         Style="{StaticResource CaptionTextBlockStyle}"
                                         Text="{x:Bind SpeedText, Mode=OneWay}"
+                                        TextWrapping="NoWrap"
                                         Visibility="{x:Bind SpeedVisibility, Mode=OneWay}" />
 
                                     <TextBlock
                                         Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                         Style="{StaticResource CaptionTextBlockStyle}"
                                         Text="{x:Bind EtaText, Mode=OneWay}"
+                                        TextWrapping="NoWrap"
                                         Visibility="{x:Bind EtaVisibility, Mode=OneWay}" />
 
                                     <TextBlock
                                         Foreground="{ThemeResource TextFillColorTertiaryBrush}"
                                         Style="{StaticResource CaptionTextBlockStyle}"
                                         Text="{x:Bind ConnectionsText, Mode=OneWay}"
+                                        TextWrapping="NoWrap"
                                         Visibility="{x:Bind ConnectionsVisibility, Mode=OneWay}" />
                                 </StackPanel>
 
                                 <TextBlock
+                                    Grid.Column="1"
                                     HorizontalAlignment="Right"
                                     Foreground="{ThemeResource TextFillColorSecondaryBrush}"
                                     Style="{StaticResource CaptionTextBlockStyle}"
-                                    Text="{x:Bind ProgressText, Mode=OneWay}" />
+                                    Text="{x:Bind ProgressText, Mode=OneWay}"
+                                    TextWrapping="NoWrap" />
                             </Grid>
 
                             <!-- Row 3: Error Message (only when failed) -->
@@ -317,7 +347,7 @@
 
         <!-- Empty State -->
         <StackPanel
-            Grid.Row="1"
+            Grid.Row="2"
             HorizontalAlignment="Center"
             VerticalAlignment="Center"
             Spacing="12"
@@ -338,7 +368,9 @@
             <TextBlock
                 HorizontalAlignment="Center"
                 Style="{StaticResource SubtitleTextBlockStyle}"
-                Text="{x:Bind ViewModel.EmptyStateTitle, Mode=OneWay}" />
+                Text="{x:Bind ViewModel.EmptyStateTitle, Mode=OneWay}"
+                TextAlignment="Center"
+                TextWrapping="Wrap" />
             <TextBlock
                 MaxWidth="420"
                 HorizontalAlignment="Center"

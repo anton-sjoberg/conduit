@@ -45,6 +45,11 @@ public sealed partial class MainWindow : Window
         AppWindow.SetIcon("Assets/AppIcon.ico");
 
         AppWindow.Resize(new SizeInt32(1120, 740));
+        if (AppWindow.Presenter is OverlappedPresenter presenter)
+        {
+            presenter.PreferredMinimumWidth = 640;
+            presenter.PreferredMinimumHeight = 480;
+        }
 
         ViewModel.AttachDispatcher(DispatcherQueue);
         _settingsViewModel.ThemeChanged += ApplyTheme;
@@ -72,6 +77,19 @@ public sealed partial class MainWindow : Window
         };
 
         RootGrid.RequestedTheme = requested;
+
+        try
+        {
+            AppWindow.TitleBar.PreferredTheme = themeName switch
+            {
+                "Light" => TitleBarTheme.Light,
+                "Dark" => TitleBarTheme.Dark,
+                _ => TitleBarTheme.UseDefaultAppMode
+            };
+        }
+        catch
+        {
+        }
     }
 
     public async Task ShowAddDownloadDialogAsync(string? initialUrl = null)
@@ -250,8 +268,8 @@ public sealed partial class MainWindow : Window
     {
         try
         {
-            var width = Math.Clamp(settings.WindowWidth, 720, 3840);
-            var height = Math.Clamp(settings.WindowHeight, 520, 2160);
+            var width = Math.Clamp(settings.WindowWidth, 640, 3840);
+            var height = Math.Clamp(settings.WindowHeight, 480, 2160);
 
             if (settings.WindowX.HasValue && settings.WindowY.HasValue)
             {
