@@ -19,7 +19,7 @@ public sealed class CatalogStore
     {
         try
         {
-            var catalog = await AtomicFileWriter.ReadJsonAsync<DownloadCatalogFile>(_catalogPath, ct).ConfigureAwait(false);
+            var catalog = await AtomicFileWriter.ReadJsonAsync(_catalogPath, ConduitJsonContext.Default.DownloadCatalogFile, ct).ConfigureAwait(false);
             return catalog?.Downloads ?? [];
         }
         catch
@@ -36,6 +36,6 @@ public sealed class CatalogStore
             Downloads = entries.ToList()
         };
 
-        return AtomicFileWriter.WriteJsonAtomicAsync(_catalogPath, file, ct);
+        return AtomicFileWriter.WriteJsonAtomicAsync(_catalogPath, file, ConduitJsonContext.Default.DownloadCatalogFile, ct);
     }
 }

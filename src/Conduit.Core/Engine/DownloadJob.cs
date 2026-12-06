@@ -3,6 +3,7 @@ using System.Net;
 using System.Net.Http.Headers;
 using Conduit.Core.Models;
 using Conduit.Core.Networking;
+using Conduit.Core.Persistence;
 using Conduit.Core.Utilities;
 using Microsoft.Win32.SafeHandles;
 
@@ -176,7 +177,7 @@ internal sealed class DownloadJob
         {
             try
             {
-                stateFile = await AtomicFileWriter.ReadJsonAsync<DownloadStateFile>(entry.StateFilePath, ct).ConfigureAwait(false);
+                stateFile = await AtomicFileWriter.ReadJsonAsync(entry.StateFilePath, ConduitJsonContext.Default.DownloadStateFile, ct).ConfigureAwait(false);
             }
             catch
             {
@@ -1238,7 +1239,7 @@ internal sealed class DownloadJob
 
         try
         {
-            await AtomicFileWriter.WriteJsonAtomicAsync(_stateFilePath, stateFile, CancellationToken.None).ConfigureAwait(false);
+            await AtomicFileWriter.WriteJsonAtomicAsync(_stateFilePath, stateFile, ConduitJsonContext.Default.DownloadStateFile, CancellationToken.None).ConfigureAwait(false);
         }
         catch
         {

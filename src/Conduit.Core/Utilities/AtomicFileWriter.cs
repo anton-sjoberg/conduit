@@ -1,19 +1,15 @@
 using System.Text.Json;
-using System.Text.Json.Serialization;
+using System.Text.Json.Serialization.Metadata;
 
 namespace Conduit.Core.Utilities;
 
 public static class AtomicFileWriter
 {
-    public static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        WriteIndented = true,
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        Converters = { new JsonStringEnumConverter() }
-    };
-
-    public static async Task WriteJsonAtomicAsync<T>(string filePath, T value, CancellationToken ct = default)
+    public static async Task WriteJsonAtomicAsync<T>(
+        string filePath,
+        T value,
+        JsonTypeInfo<T> typeInfo,
+        CancellationToken ct = default)
     {
         var directory = Path.GetDirectoryName(filePath);
         if (!string.IsNullOrEmpty(directory))
@@ -32,7 +28,7 @@ public static class AtomicFileWriter
                 bufferSize: 4096,
                 useAsync: true))
             {
-                await JsonSerializer.SerializeAsync(fs, value, JsonOptions, ct).ConfigureAwait(false);
+                await JsonSerializer.SerializeAsync(fs, value, typeInfo, ct).ConfigureAwait(false);
                 await fs.FlushAsync(ct).ConfigureAwait(false);
             }
 
@@ -45,33 +41,10 @@ public static class AtomicFileWriter
         }
     }
 
-    public static void WriteJsonAtomic<T>(string filePath, T value)
-    {
-        var directory = Path.GetDirectoryName(filePath);
-        if (!string.IsNullOrEmpty(directory))
-        {
-            Directory.CreateDirectory(directory);
-        }
-
-        var tempPath = $"{filePath}.{Environment.ProcessId}.{Guid.NewGuid():N}.tmp";
-        try
-        {
-            using (var fs = new FileStream(tempPath, FileMode.Create, FileAccess.Write, FileShare.None))
-            {
-                JsonSerializer.Serialize(fs, value, JsonOptions);
-                fs.Flush(flushToDisk: false);
-            }
-
-            MoveWithRetry(tempPath, filePath);
-        }
-        catch
-        {
-            TryDelete(tempPath);
-            throw;
-        }
-    }
-
-    public static async Task<T?> ReadJsonAsync<T>(string filePath, CancellationToken ct = default)
+    public static async Task<T?> ReadJsonAsync<T>(
+        string filePath,
+        JsonTypeInfo<T> typeInfo,
+        CancellationToken ct = default)
     {
         if (!File.Exists(filePath))
         {
@@ -86,7 +59,7 @@ public static class AtomicFileWriter
             bufferSize: 4096,
             useAsync: true);
 
-        return await JsonSerializer.DeserializeAsync<T>(fs, JsonOptions, ct).ConfigureAwait(false);
+        return await JsonSerializer.DeserializeAsync(fs, typeInfo, ct).ConfigureAwait(false);
     }
 
     public static void TryDelete(string? path)

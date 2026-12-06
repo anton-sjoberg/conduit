@@ -22,7 +22,7 @@ public sealed class SettingsStore
     {
         try
         {
-            var loaded = await AtomicFileWriter.ReadJsonAsync<ConduitSettings>(_settingsPath, ct).ConfigureAwait(false);
+            var loaded = await AtomicFileWriter.ReadJsonAsync(_settingsPath, ConduitJsonContext.Default.ConduitSettings, ct).ConfigureAwait(false);
             return loaded?.Clone() ?? new ConduitSettings();
         }
         catch
@@ -32,5 +32,5 @@ public sealed class SettingsStore
     }
 
     public Task SaveAsync(ConduitSettings settings, CancellationToken ct = default) =>
-        AtomicFileWriter.WriteJsonAtomicAsync(_settingsPath, settings.Clone(), ct);
+        AtomicFileWriter.WriteJsonAtomicAsync(_settingsPath, settings.Clone(), ConduitJsonContext.Default.ConduitSettings, ct);
 }
