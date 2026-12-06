@@ -1,0 +1,23 @@
+# .NET / Visual Studio
+bin/
+obj/
+.vs/
+*.user
+*.suo
+*.cache
+TestResults/
+AppPackages/
+BundleArtifacts/
+
+# Packaging & certificates
+*.msix
+*.msixbundle
+*.appx
+*.appxbundle
+*.cer
+*.pfx
+
+# Local scratch / temporary resources
+temp-resources/
+*.conduit
+*.conduit.state

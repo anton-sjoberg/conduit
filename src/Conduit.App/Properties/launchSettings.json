@@ -1,0 +1,10 @@
+{
+  "profiles": {
+    "Conduit.App (Package)": {
+      "commandName": "MsixPackage"
+    },
+    "Conduit.App (Unpackaged)": {
+      "commandName": "Project"
+    }
+  }
+}

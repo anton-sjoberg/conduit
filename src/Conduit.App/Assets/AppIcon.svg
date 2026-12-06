@@ -1,0 +1,81 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" fill="none">
+  <defs>
+    <filter id="shadowBase" x="-20%" y="-30%" width="140%" height="180%">
+      <feDropShadow dx="0" dy="10" stdDeviation="9" flood-color="#07224F" flood-opacity="0.22" />
+    </filter>
+    <filter id="shadowChevron" x="-20%" y="-20%" width="140%" height="150%">
+      <feDropShadow dx="0" dy="8" stdDeviation="7" flood-color="#07224F" flood-opacity="0.24" />
+    </filter>
+
+    <linearGradient id="shaftGrad" x1="256" y1="124" x2="256" y2="290" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0EA5E9" />
+      <stop offset="55%" stop-color="#2563EB" />
+      <stop offset="100%" stop-color="#1D4ED8" />
+    </linearGradient>
+
+    <linearGradient id="arrowGrad" x1="130" y1="276" x2="368" y2="404" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22D3EE" />
+      <stop offset="48%" stop-color="#2563EB" />
+      <stop offset="100%" stop-color="#1E40AF" />
+    </linearGradient>
+
+    <linearGradient id="arrowEdge" x1="122" y1="276" x2="390" y2="410" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#A5F3FC" stop-opacity="0.8" />
+      <stop offset="50%" stop-color="#93C5FD" stop-opacity="0.35" />
+      <stop offset="100%" stop-color="#1E3A8A" stop-opacity="0.5" />
+    </linearGradient>
+
+    <linearGradient id="midChevronGrad" x1="166" y1="162" x2="346" y2="322" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#BAE6FD" stop-opacity="0.96" />
+      <stop offset="45%" stop-color="#38BDF8" stop-opacity="0.95" />
+      <stop offset="100%" stop-color="#2563EB" stop-opacity="0.96" />
+    </linearGradient>
+
+    <linearGradient id="topChevronGrad" x1="166" y1="64" x2="346" y2="224" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#CCFBF1" stop-opacity="0.98" />
+      <stop offset="42%" stop-color="#22D3EE" stop-opacity="0.96" />
+      <stop offset="100%" stop-color="#0EA5E9" stop-opacity="0.96" />
+    </linearGradient>
+
+    <linearGradient id="glassEdge" x1="166" y1="64" x2="346" y2="224" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.88" />
+      <stop offset="55%" stop-color="#E0F2FE" stop-opacity="0.45" />
+      <stop offset="100%" stop-color="#38BDF8" stop-opacity="0.3" />
+    </linearGradient>
+
+    <linearGradient id="trayGrad" x1="108" y1="420" x2="404" y2="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#22D3EE" />
+      <stop offset="50%" stop-color="#2563EB" />
+      <stop offset="100%" stop-color="#1D4ED8" />
+    </linearGradient>
+
+    <linearGradient id="traySheen" x1="108" y1="396" x2="404" y2="444" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#E0F2FE" stop-opacity="0.65" />
+      <stop offset="50%" stop-color="#93C5FD" stop-opacity="0.25" />
+      <stop offset="100%" stop-color="#60A5FA" stop-opacity="0.1" />
+    </linearGradient>
+  </defs>
+
+  <g filter="url(#shadowBase)">
+    <path d="M 108 396 C 118 428 142 444 176 444 L 336 444 C 370 444 394 428 404 396" stroke="url(#trayGrad)" stroke-width="26" stroke-linecap="round" />
+    <path d="M 113 398 C 122 424 144 438 176 438 L 336 438 C 368 438 390 424 399 398" stroke="url(#traySheen)" stroke-width="4" stroke-linecap="round" />
+  </g>
+
+  <rect x="182" y="124" width="148" height="166" rx="8" fill="url(#shaftGrad)" />
+
+  <g filter="url(#shadowBase)">
+    <path d="M 142 276 L 370 276 Q 390 276 376 290 L 270 396 Q 256 410 242 396 L 136 290 Q 122 276 142 276 Z" fill="url(#arrowGrad)" stroke="url(#arrowEdge)" stroke-width="2.5" />
+  </g>
+
+  <g transform="translate(0, 98)" filter="url(#shadowChevron)">
+    <path d="M 166 82 Q 166 64 179 77 L 245 143 Q 256 154 267 143 L 333 77 Q 346 64 346 82 L 346 118 Q 346 134 335 145 L 267 213 Q 256 224 245 213 L 177 145 Q 166 134 166 118 Z" fill="url(#midChevronGrad)" stroke="url(#glassEdge)" stroke-width="3" />
+    <line x1="184" y1="108" x2="216" y2="140" stroke="#FFFFFF" stroke-opacity="0.34" stroke-width="5" stroke-linecap="round" />
+    <line x1="328" y1="108" x2="296" y2="140" stroke="#FFFFFF" stroke-opacity="0.26" stroke-width="5" stroke-linecap="round" />
+  </g>
+
+  <g filter="url(#shadowChevron)">
+    <path d="M 166 82 Q 166 64 179 77 L 245 143 Q 256 154 267 143 L 333 77 Q 346 64 346 82 L 346 118 Q 346 134 335 145 L 267 213 Q 256 224 245 213 L 177 145 Q 166 134 166 118 Z" fill="url(#topChevronGrad)" stroke="url(#glassEdge)" stroke-width="3" />
+    <line x1="184" y1="108" x2="216" y2="140" stroke="#FFFFFF" stroke-opacity="0.45" stroke-width="5" stroke-linecap="round" />
+    <line x1="328" y1="108" x2="296" y2="140" stroke="#FFFFFF" stroke-opacity="0.32" stroke-width="5" stroke-linecap="round" />
+  </g>
+</svg>
