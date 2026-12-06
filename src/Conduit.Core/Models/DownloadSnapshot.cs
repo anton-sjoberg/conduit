@@ -1,0 +1,27 @@
+namespace Conduit.Core.Models;
+
+public sealed record DownloadSnapshot(
+    Guid Id,
+    string Url,
+    string ResolvedUrl,
+    string FileName,
+    string DestinationDirectory,
+    string? FinalFilePath,
+    string TempFilePath,
+    DownloadState State,
+    long BytesDownloaded,
+    long? TotalBytes,
+    double ProgressRatio,
+    double SpeedBytesPerSecond,
+    TimeSpan? EstimatedTimeRemaining,
+    bool SupportsRanges,
+    int ConnectionCount,
+    int ActiveConnections,
+    string? ETag,
+    DateTimeOffset? LastModified,
+    string? ErrorMessage,
+    bool RequiresRestart,
+    DateTimeOffset CreatedAt,
+    DateTimeOffset? CompletedAt,
+    IReadOnlyList<SegmentSnapshot> Segments,
+    IReadOnlyDictionary<string, string>? CustomHeaders);
