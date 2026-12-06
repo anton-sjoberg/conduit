@@ -23,7 +23,7 @@ public sealed class TokenBucketRateLimiter
         lock (_lock)
         {
             _bytesPerSecond = normalized;
-            _bucketCapacity = normalized > 0 ? Math.Max(131_072.0, normalized * 0.5) : 0;
+            _bucketCapacity = normalized > 0 ? Math.Max(131_072.0, normalized * 0.25) : 0;
             _availableTokens = _bucketCapacity;
             _lastTimestamp = Stopwatch.GetTimestamp();
         }
@@ -41,40 +41,35 @@ public sealed class TokenBucketRateLimiter
 
     private async ValueTask WaitSlowAsync(int byteCount, CancellationToken ct)
     {
-        while (true)
+        ct.ThrowIfCancellationRequested();
+
+        TimeSpan delay;
+        lock (_lock)
         {
-            ct.ThrowIfCancellationRequested();
-
-            TimeSpan delay;
-            lock (_lock)
+            var rate = _bytesPerSecond;
+            if (rate <= 0)
             {
-                var rate = _bytesPerSecond;
-                if (rate <= 0)
-                {
-                    return;
-                }
-
-                var now = Stopwatch.GetTimestamp();
-                var elapsedSeconds = Stopwatch.GetElapsedTime(_lastTimestamp, now).TotalSeconds;
-                if (elapsedSeconds > 0)
-                {
-                    _availableTokens = Math.Min(_bucketCapacity, _availableTokens + (elapsedSeconds * rate));
-                    _lastTimestamp = now;
-                }
-
-                if (_availableTokens >= byteCount)
-                {
-                    _availableTokens -= byteCount;
-                    return;
-                }
-
-                var deficit = byteCount - _availableTokens;
-                _availableTokens = 0;
-                var waitSeconds = Math.Clamp(deficit / rate, 0.005, 1.0);
-                delay = TimeSpan.FromSeconds(waitSeconds);
+                return;
             }
 
-            await Task.Delay(delay, ct).ConfigureAwait(false);
+            var now = Stopwatch.GetTimestamp();
+            var elapsedSeconds = Stopwatch.GetElapsedTime(_lastTimestamp, now).TotalSeconds;
+            if (elapsedSeconds > 0)
+            {
+                _availableTokens = Math.Min(_bucketCapacity, _availableTokens + (elapsedSeconds * rate));
+                _lastTimestamp = now;
+            }
+
+            _availableTokens -= byteCount;
+            if (_availableTokens >= 0)
+            {
+                return;
+            }
+
+            var waitSeconds = (-_availableTokens) / rate;
+            delay = TimeSpan.FromSeconds(Math.Clamp(waitSeconds, 0.001, 5.0));
         }
+
+        await Task.Delay(delay, ct).ConfigureAwait(false);
     }
 }
