@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Sockets;
 using Conduit.Core.Models;
 using Conduit.Core.Persistence;
 using MonoTorrent;
@@ -91,7 +92,7 @@ internal sealed class TorrentEngineHost : IAsyncDisposable
             AllowDht = enableDht,
             AllowPeerExchange = true,
             CreateContainingDirectory = true,
-            MaximumConnections = 80
+            MaximumConnections = 150
         }.ToSettings();
     }
 
@@ -131,6 +132,16 @@ internal sealed class TorrentEngineHost : IAsyncDisposable
             ? (int)Math.Clamp(settings.MaxUploadSpeedBytesPerSecond, 16 * 1024, int.MaxValue)
             : 0;
 
+        var listenEndPoints = new Dictionary<string, IPEndPoint>
+        {
+            ["ipv4"] = new IPEndPoint(bindAddress, listenPort)
+        };
+
+        if (_options.TorrentBindAddress is null && Socket.OSSupportsIPv6)
+        {
+            listenEndPoints["ipv6"] = new IPEndPoint(IPAddress.IPv6Any, listenPort);
+        }
+
         return new EngineSettingsBuilder
         {
             CacheDirectory = cacheDir,
@@ -140,16 +151,15 @@ internal sealed class TorrentEngineHost : IAsyncDisposable
             AllowPortForwarding = _options.EnableTorrentPortForwarding,
             AllowLocalPeerDiscovery = _options.EnableTorrentLocalPeerDiscovery,
             UsePartialFiles = _options.UsePartialTorrentFiles,
-            ListenEndPoints = new Dictionary<string, IPEndPoint>
-            {
-                ["ipv4"] = new IPEndPoint(bindAddress, listenPort)
-            },
+            ListenEndPoints = listenEndPoints,
             DhtEndPoint = enableDht ? new IPEndPoint(bindAddress, listenPort) : null,
             MaximumDownloadRate = downloadRateLimit,
             MaximumUploadRate = uploadRateLimit,
-            MaximumConnections = 200,
-            MaximumHalfOpenConnections = 16,
-            MaximumOpenFiles = 64
+            MaximumConnections = 400,
+            MaximumHalfOpenConnections = 64,
+            ConnectionTimeout = TimeSpan.FromSeconds(5),
+            DiskCacheBytes = 64 * 1024 * 1024,
+            MaximumOpenFiles = 128
         }.ToSettings();
     }
 

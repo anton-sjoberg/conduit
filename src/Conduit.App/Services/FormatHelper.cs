@@ -48,6 +48,11 @@ public static class FormatHelper
         }
 
         var ts = eta.Value;
+        if (ts.TotalDays > 99)
+        {
+            return string.Empty;
+        }
+
         if (ts.TotalHours >= 1)
         {
             return $"{(int)ts.TotalHours}h {ts.Minutes:D2}m left";
