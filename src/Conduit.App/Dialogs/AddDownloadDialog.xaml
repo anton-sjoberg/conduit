@@ -14,11 +14,20 @@
     Style="{StaticResource DefaultContentDialogStyle}"
     mc:Ignorable="d">
 
-    <ScrollViewer MaxHeight="540" VerticalScrollBarVisibility="Auto">
+    <ScrollViewer MaxHeight="560" VerticalScrollBarVisibility="Auto">
         <StackPanel Width="480" Spacing="14">
-            <!-- URL Input -->
+            <!-- URL / Magnet / .torrent Input -->
             <StackPanel Spacing="6">
-                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Download URL" />
+                <Grid>
+                    <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="URL, magnet link, or .torrent file" />
+                    <HyperlinkButton
+                        x:Name="OpenTorrentButton"
+                        Padding="0"
+                        HorizontalAlignment="Right"
+                        Click="OpenTorrentButton_Click"
+                        Content="Open .torrent..." />
+                </Grid>
+
                 <Grid ColumnSpacing="8">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="*" />
@@ -26,14 +35,14 @@
                     </Grid.ColumnDefinitions>
                     <TextBox
                         x:Name="UrlTextBox"
-                        PlaceholderText="https://example.com/file.iso"
+                        PlaceholderText="https://..., magnet:?xt=..., or pick a .torrent file"
                         TextChanged="UrlTextBox_TextChanged" />
                     <Button
                         x:Name="ProbeButton"
                         Grid.Column="1"
                         Click="ProbeButton_Click"
                         Content="Probe"
-                        ToolTipService.ToolTip="Fetch filename, size, and multi-connection support" />
+                        ToolTipService.ToolTip="Fetch filename, size, and connection support" />
                 </Grid>
             </StackPanel>
 
@@ -107,59 +116,62 @@
                 </Grid>
             </StackPanel>
 
-            <!-- Custom Filename Override -->
-            <StackPanel Spacing="6">
-                <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Filename (optional override)" />
-                <TextBox
-                    x:Name="FileNameTextBox"
-                    PlaceholderText="Leave blank to use server filename" />
-            </StackPanel>
-
-            <!-- Connections Slider -->
-            <StackPanel Spacing="4">
-                <Grid>
-                    <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Connections" />
-                    <TextBlock
-                        x:Name="ConnectionsValueText"
-                        HorizontalAlignment="Right"
-                        Foreground="{ThemeResource TextFillColorSecondaryBrush}"
-                        Text="8" />
-                </Grid>
-                <Slider
-                    x:Name="ConnectionsSlider"
-                    Maximum="16"
-                    Minimum="1"
-                    SnapsTo="StepValues"
-                    StepFrequency="1"
-                    TickFrequency="1"
-                    ValueChanged="ConnectionsSlider_ValueChanged"
-                    Value="8" />
-            </StackPanel>
-
-            <!-- Optional Custom Headers -->
-            <Expander HorizontalAlignment="Stretch" Header="Custom HTTP headers (optional)">
-                <StackPanel Spacing="10">
+            <!-- HTTP-only options (hidden for torrents/magnets) -->
+            <StackPanel x:Name="HttpOptionsPanel" Spacing="14">
+                <!-- Custom Filename Override -->
+                <StackPanel Spacing="6">
+                    <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Filename (optional override)" />
                     <TextBox
-                        x:Name="RefererTextBox"
-                        Header="Referer"
-                        PlaceholderText="https://example.com/" />
-                    <TextBox
-                        x:Name="UserAgentTextBox"
-                        Header="User-Agent"
-                        PlaceholderText="Conduit/1.0" />
-                    <TextBox
-                        x:Name="CookieTextBox"
-                        Header="Cookie"
-                        PlaceholderText="session=..." />
-                    <TextBox
-                        x:Name="ExtraHeadersTextBox"
-                        AcceptsReturn="True"
-                        Header="Additional headers (Header: Value per line)"
-                        MinHeight="64"
-                        PlaceholderText="Authorization: Bearer ..."
-                        TextWrapping="Wrap" />
+                        x:Name="FileNameTextBox"
+                        PlaceholderText="Leave blank to use server filename" />
                 </StackPanel>
-            </Expander>
+
+                <!-- Connections Slider -->
+                <StackPanel Spacing="4">
+                    <Grid>
+                        <TextBlock Style="{StaticResource BodyStrongTextBlockStyle}" Text="Connections" />
+                        <TextBlock
+                            x:Name="ConnectionsValueText"
+                            HorizontalAlignment="Right"
+                            Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                            Text="8" />
+                    </Grid>
+                    <Slider
+                        x:Name="ConnectionsSlider"
+                        Maximum="16"
+                        Minimum="1"
+                        SnapsTo="StepValues"
+                        StepFrequency="1"
+                        TickFrequency="1"
+                        ValueChanged="ConnectionsSlider_ValueChanged"
+                        Value="8" />
+                </StackPanel>
+
+                <!-- Optional Custom Headers -->
+                <Expander HorizontalAlignment="Stretch" Header="Custom HTTP headers (optional)">
+                    <StackPanel Spacing="10">
+                        <TextBox
+                            x:Name="RefererTextBox"
+                            Header="Referer"
+                            PlaceholderText="https://example.com/" />
+                        <TextBox
+                            x:Name="UserAgentTextBox"
+                            Header="User-Agent"
+                            PlaceholderText="Conduit/1.0" />
+                        <TextBox
+                            x:Name="CookieTextBox"
+                            Header="Cookie"
+                            PlaceholderText="session=..." />
+                        <TextBox
+                            x:Name="ExtraHeadersTextBox"
+                            AcceptsReturn="True"
+                            Header="Additional headers (Header: Value per line)"
+                            MinHeight="64"
+                            PlaceholderText="Authorization: Bearer ..."
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </Expander>
+            </StackPanel>
         </StackPanel>
     </ScrollViewer>
 </ContentDialog>

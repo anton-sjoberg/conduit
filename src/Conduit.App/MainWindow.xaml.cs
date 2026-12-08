@@ -11,6 +11,7 @@ using Microsoft.UI.Xaml.Controls;
 using Microsoft.UI.Xaml.Input;
 using Windows.ApplicationModel.DataTransfer;
 using Windows.Graphics;
+using Windows.Storage;
 using WinRT.Interop;
 
 namespace Conduit.App;
@@ -92,7 +93,7 @@ public sealed partial class MainWindow : Window
         }
     }
 
-    public async Task ShowAddDownloadDialogAsync(string? initialUrl = null)
+    public async Task ShowAddDownloadDialogAsync(string? initialUrl = null, string? initialTorrentFilePath = null)
     {
         if (_isDialogOpen || RootGrid.XamlRoot is null)
         {
@@ -102,7 +103,7 @@ public sealed partial class MainWindow : Window
         _isDialogOpen = true;
         try
         {
-            var dialog = new AddDownloadDialog(_downloadManager, _shellService, WindowHandle, initialUrl)
+            var dialog = new AddDownloadDialog(_downloadManager, _shellService, WindowHandle, initialUrl, initialTorrentFilePath)
             {
                 XamlRoot = RootGrid.XamlRoot,
                 RequestedTheme = RootGrid.ActualTheme
@@ -194,7 +195,9 @@ public sealed partial class MainWindow : Window
 
     private void RootGrid_DragOver(object sender, DragEventArgs e)
     {
-        if (e.DataView.Contains(StandardDataFormats.WebLink) || e.DataView.Contains(StandardDataFormats.Text))
+        if (e.DataView.Contains(StandardDataFormats.StorageItems) ||
+            e.DataView.Contains(StandardDataFormats.WebLink) ||
+            e.DataView.Contains(StandardDataFormats.Text))
         {
             e.AcceptedOperation = DataPackageOperation.Copy;
             e.DragUIOverride.Caption = "Download with Conduit";
@@ -205,22 +208,41 @@ public sealed partial class MainWindow : Window
 
     private async void RootGrid_Drop(object sender, DragEventArgs e)
     {
+        string? droppedTorrentPath = null;
         string? droppedUrl = null;
         try
         {
-            if (e.DataView.Contains(StandardDataFormats.WebLink))
+            if (e.DataView.Contains(StandardDataFormats.StorageItems))
+            {
+                var items = await e.DataView.GetStorageItemsAsync();
+                foreach (var item in items)
+                {
+                    if (item is StorageFile file &&
+                        file.Path.EndsWith(".torrent", StringComparison.OrdinalIgnoreCase))
+                    {
+                        droppedTorrentPath = file.Path;
+                        break;
+                    }
+                }
+            }
+
+            if (droppedTorrentPath is null && e.DataView.Contains(StandardDataFormats.WebLink))
             {
                 var uri = await e.DataView.GetWebLinkAsync();
-                if (uri is not null && FormatHelper.TryNormalizeHttpUrl(uri.ToString(), out var normalized))
+                if (uri is not null && FormatHelper.TryNormalizeDownloadTarget(uri.ToString(), out var normalized, out _))
                 {
                     droppedUrl = normalized;
                 }
             }
 
-            if (droppedUrl is null && e.DataView.Contains(StandardDataFormats.Text))
+            if (droppedTorrentPath is null && droppedUrl is null && e.DataView.Contains(StandardDataFormats.Text))
             {
                 var text = await e.DataView.GetTextAsync();
-                if (FormatHelper.TryNormalizeHttpUrl(text, out var normalized))
+                if (DownloadRequest.IsLocalTorrentPath(text))
+                {
+                    droppedTorrentPath = text.Trim().Trim('"');
+                }
+                else if (FormatHelper.TryNormalizeDownloadTarget(text, out var normalized, out _))
                 {
                     droppedUrl = normalized;
                 }
@@ -230,9 +252,13 @@ public sealed partial class MainWindow : Window
         {
         }
 
-        if (!string.IsNullOrWhiteSpace(droppedUrl))
+        if (!string.IsNullOrWhiteSpace(droppedTorrentPath))
         {
-            await ShowAddDownloadDialogAsync(droppedUrl);
+            await ShowAddDownloadDialogAsync(initialTorrentFilePath: droppedTorrentPath);
+        }
+        else if (!string.IsNullOrWhiteSpace(droppedUrl))
+        {
+            await ShowAddDownloadDialogAsync(initialUrl: droppedUrl);
         }
     }
 

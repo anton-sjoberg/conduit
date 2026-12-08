@@ -23,6 +23,9 @@ public sealed partial class DownloadItemViewModel : ObservableObject
     public Guid Id { get; }
 
     [ObservableProperty]
+    public partial DownloadKind Kind { get; set; }
+
+    [ObservableProperty]
     public partial string FileName { get; set; } = string.Empty;
 
     [ObservableProperty]
@@ -133,10 +136,19 @@ public sealed partial class DownloadItemViewModel : ObservableObject
         var previousEta = EtaText;
         var previousConnections = ConnectionsText;
 
+        Kind = snapshot.Kind;
         FileName = snapshot.FileName;
-        FileGlyph = FormatHelper.GetFileIconGlyph(snapshot.FileName);
+        FileGlyph = snapshot.Kind == DownloadKind.Torrent
+            ? (snapshot.FileCount > 1 ? "\uE8B7" : (snapshot.TotalBytes.HasValue ? FormatHelper.GetFileIconGlyph(snapshot.FileName) : "\uE774"))
+            : FormatHelper.GetFileIconGlyph(snapshot.FileName);
         Url = snapshot.Url;
-        SourceHost = FormatHelper.GetHostDisplay(snapshot.ResolvedUrl);
+
+        SourceHost = snapshot.Kind == DownloadKind.Torrent
+            ? (snapshot.FileCount > 1
+                ? $"BitTorrent · {snapshot.FileCount} files"
+                : (snapshot.TotalBytes.HasValue ? "BitTorrent" : "BitTorrent · Magnet"))
+            : FormatHelper.GetHostDisplay(snapshot.ResolvedUrl);
+
         DestinationDirectory = snapshot.DestinationDirectory;
         FinalFilePath = snapshot.FinalFilePath;
         State = snapshot.State;
@@ -151,7 +163,7 @@ public sealed partial class DownloadItemViewModel : ObservableObject
         StatusText = snapshot.State switch
         {
             DownloadState.Queued => "Queued",
-            DownloadState.Probing => "Connecting",
+            DownloadState.Probing => snapshot.Kind == DownloadKind.Torrent ? "Fetching metadata" : "Connecting",
             DownloadState.Downloading => "Downloading",
             DownloadState.Paused => "Paused",
             DownloadState.Completed => "Completed",
@@ -173,7 +185,9 @@ public sealed partial class DownloadItemViewModel : ObservableObject
             ? snapshot.State == DownloadState.Completed
                 ? FormatHelper.FormatBytes(snapshot.TotalBytes.Value)
                 : $"{FormatHelper.FormatBytes(snapshot.BytesDownloaded)} / {FormatHelper.FormatBytes(snapshot.TotalBytes.Value)}"
-            : FormatHelper.FormatBytes(snapshot.BytesDownloaded);
+            : (snapshot.Kind == DownloadKind.Torrent && snapshot.BytesDownloaded == 0
+                ? "Waiting for peers..."
+                : FormatHelper.FormatBytes(snapshot.BytesDownloaded));
 
         ProgressText = snapshot.TotalBytes.HasValue
             ? $"{snapshot.ProgressRatio * 100.0:F0}%"
@@ -187,11 +201,30 @@ public sealed partial class DownloadItemViewModel : ObservableObject
             ? FormatHelper.FormatEta(snapshot.EstimatedTimeRemaining)
             : string.Empty;
 
-        ConnectionsText = snapshot.State == DownloadState.Downloading
-            ? (snapshot.SupportsRanges
-                ? $"{Math.Max(1, snapshot.ActiveConnections)}/{snapshot.ConnectionCount} conns"
-                : "1 stream")
-            : string.Empty;
+        if (snapshot.Kind == DownloadKind.Torrent)
+        {
+            if (snapshot.State is DownloadState.Downloading or DownloadState.Probing)
+            {
+                var peersPart = snapshot.ConnectedSeeds > 0
+                    ? $"{snapshot.ConnectedPeers} peers ({snapshot.ConnectedSeeds} seeds)"
+                    : $"{snapshot.ConnectedPeers} peers";
+
+                var upSpeed = FormatHelper.FormatSpeed(snapshot.UploadSpeedBytesPerSecond);
+                ConnectionsText = string.IsNullOrEmpty(upSpeed) ? peersPart : $"{peersPart} · ↑ {upSpeed}";
+            }
+            else
+            {
+                ConnectionsText = string.Empty;
+            }
+        }
+        else
+        {
+            ConnectionsText = snapshot.State == DownloadState.Downloading
+                ? (snapshot.SupportsRanges
+                    ? $"{Math.Max(1, snapshot.ActiveConnections)}/{snapshot.ConnectionCount} conns"
+                    : "1 stream")
+                : string.Empty;
+        }
 
         Segments = snapshot.Segments;
         SegmentVersion++;

@@ -42,6 +42,9 @@ public sealed partial class MainViewModel : ObservableObject
     public partial bool IsClipboardBannerOpen { get; set; }
 
     [ObservableProperty]
+    public partial string ClipboardBannerTitle { get; set; } = "URL detected in clipboard";
+
+    [ObservableProperty]
     public partial string ClipboardDetectedUrl { get; set; } = string.Empty;
 
     [ObservableProperty]
@@ -69,7 +72,7 @@ public sealed partial class MainViewModel : ObservableObject
         DownloadFilter.Active => "Add a URL or resume a paused transfer to get started.",
         DownloadFilter.Completed => "Finished downloads will appear here with quick file actions.",
         _ => string.IsNullOrWhiteSpace(SearchQuery)
-            ? "Click Add Download (Ctrl+N) or drag and drop a link anywhere in this window."
+            ? "Click Add Download (Ctrl+N) or drag and drop a link or .torrent file anywhere in this window."
             : $"No downloads match \"{SearchQuery}\"."
     };
 
@@ -141,7 +144,7 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
-        var url = await _shellService.TryGetClipboardHttpUrlAsync();
+        var url = await _shellService.TryGetClipboardDownloadTargetAsync();
         if (string.IsNullOrWhiteSpace(url))
         {
             return;
@@ -160,6 +163,9 @@ public sealed partial class MainViewModel : ObservableObject
             return;
         }
 
+        ClipboardBannerTitle = FormatHelper.IsMagnetUri(url)
+            ? "Magnet link detected in clipboard"
+            : "URL detected in clipboard";
         ClipboardDetectedUrl = url;
         IsClipboardBannerOpen = true;
     }

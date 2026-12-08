@@ -14,13 +14,17 @@ public sealed partial class AddDownloadDialog : ContentDialog
     private static readonly SolidColorBrush SupportedFg = new(Color.FromArgb(255, 16, 185, 129));
     private static readonly SolidColorBrush SingleBg = new(Color.FromArgb(36, 245, 158, 11));
     private static readonly SolidColorBrush SingleFg = new(Color.FromArgb(255, 217, 119, 6));
+    private static readonly SolidColorBrush TorrentBg = new(Color.FromArgb(36, 139, 92, 246));
+    private static readonly SolidColorBrush TorrentFg = new(Color.FromArgb(255, 167, 139, 250));
 
     private readonly DownloadManager _downloadManager;
     private readonly ShellService _shellService;
     private readonly nint _windowHandle;
     private CancellationTokenSource? _debounceCts;
-    private DownloadProbeResult? _lastProbe;
-    private string? _lastProbedUrl;
+    private DownloadProbeResult? _lastHttpProbe;
+    private TorrentProbeResult? _lastTorrentProbe;
+    private string? _lastProbedTarget;
+    private string? _selectedTorrentFilePath;
 
     public DownloadRequest? ResultRequest { get; private set; }
 
@@ -28,7 +32,8 @@ public sealed partial class AddDownloadDialog : ContentDialog
         DownloadManager downloadManager,
         ShellService shellService,
         nint windowHandle,
-        string? initialUrl = null)
+        string? initialUrl = null,
+        string? initialTorrentFilePath = null)
     {
         InitializeComponent();
 
@@ -41,50 +46,112 @@ public sealed partial class AddDownloadDialog : ContentDialog
         ConnectionsSlider.Value = Math.Clamp(settings.DefaultConnectionsPerDownload, 1, 16);
         ConnectionsValueText.Text = ((int)ConnectionsSlider.Value).ToString();
 
-        Loaded += async (_, _) => await OnLoadedAsync(initialUrl);
+        Loaded += async (_, _) => await OnLoadedAsync(initialUrl, initialTorrentFilePath);
         Closed += (_, _) => CancelPendingProbe();
     }
 
-    private async Task OnLoadedAsync(string? initialUrl)
+    private async Task OnLoadedAsync(string? initialUrl, string? initialTorrentFilePath)
     {
-        if (!string.IsNullOrWhiteSpace(initialUrl) &&
-            FormatHelper.TryNormalizeHttpUrl(initialUrl, out var normalizedInitial))
+        if (!string.IsNullOrWhiteSpace(initialTorrentFilePath) && File.Exists(initialTorrentFilePath))
         {
-            UrlTextBox.Text = normalizedInitial;
-            UrlTextBox.SelectAll();
+            await LoadTorrentFileSelectionAsync(initialTorrentFilePath);
             return;
         }
 
-        var clipboardUrl = await _shellService.TryGetClipboardHttpUrlAsync();
-        if (!string.IsNullOrWhiteSpace(clipboardUrl))
+        if (!string.IsNullOrWhiteSpace(initialUrl))
         {
-            UrlTextBox.Text = clipboardUrl;
+            if (DownloadRequest.IsLocalTorrentPath(initialUrl))
+            {
+                await LoadTorrentFileSelectionAsync(initialUrl.Trim().Trim('"'));
+                return;
+            }
+
+            if (FormatHelper.TryNormalizeDownloadTarget(initialUrl, out var normalizedInitial, out _))
+            {
+                UrlTextBox.Text = normalizedInitial;
+                UrlTextBox.SelectAll();
+                return;
+            }
+        }
+
+        var clipboardTarget = await _shellService.TryGetClipboardDownloadTargetAsync();
+        if (!string.IsNullOrWhiteSpace(clipboardTarget))
+        {
+            UrlTextBox.Text = clipboardTarget;
             UrlTextBox.SelectAll();
         }
+    }
+
+    private async void OpenTorrentButton_Click(object sender, RoutedEventArgs e)
+    {
+        var path = await _shellService.PickTorrentFileAsync(_windowHandle);
+        if (!string.IsNullOrWhiteSpace(path))
+        {
+            await LoadTorrentFileSelectionAsync(path);
+        }
+    }
+
+    private async Task LoadTorrentFileSelectionAsync(string filePath)
+    {
+        _selectedTorrentFilePath = filePath;
+        UrlTextBox.Text = filePath;
+        await InspectLocalTorrentFileAsync(filePath);
     }
 
     private void UrlTextBox_TextChanged(object sender, TextChangedEventArgs e)
     {
-        var valid = FormatHelper.TryNormalizeHttpUrl(UrlTextBox.Text, out var normalized);
-        IsPrimaryButtonEnabled = valid;
-        ProbeButton.IsEnabled = valid;
-
-        if (!string.Equals(normalized, _lastProbedUrl, StringComparison.OrdinalIgnoreCase))
-        {
-            _lastProbe = null;
-            _lastProbedUrl = null;
-        }
-
+        var raw = UrlTextBox.Text?.Trim() ?? string.Empty;
         CancelPendingProbe();
 
-        if (!valid)
+        if (!string.Equals(raw, _selectedTorrentFilePath, StringComparison.OrdinalIgnoreCase))
         {
-            ProbePreviewCard.Visibility = Visibility.Collapsed;
+            _selectedTorrentFilePath = null;
+        }
+
+        if (!string.Equals(raw, _lastProbedTarget, StringComparison.OrdinalIgnoreCase))
+        {
+            _lastHttpProbe = null;
+            _lastTorrentProbe = null;
+            _lastProbedTarget = null;
+        }
+
+        if (DownloadRequest.IsLocalTorrentPath(raw))
+        {
+            var path = raw.Trim('"');
+            _selectedTorrentFilePath = path;
+            HttpOptionsPanel.Visibility = Visibility.Collapsed;
+            ProbeButton.Visibility = Visibility.Collapsed;
+            IsPrimaryButtonEnabled = true;
+            _ = InspectLocalTorrentFileAsync(path);
             return;
         }
 
-        _debounceCts = new CancellationTokenSource();
-        _ = DebouncedProbeAsync(normalized, _debounceCts.Token);
+        if (FormatHelper.TryNormalizeDownloadTarget(raw, out var normalized, out var isMagnet))
+        {
+            IsPrimaryButtonEnabled = true;
+            if (isMagnet)
+            {
+                HttpOptionsPanel.Visibility = Visibility.Collapsed;
+                ProbeButton.Visibility = Visibility.Collapsed;
+                InspectMagnetLink(normalized);
+            }
+            else
+            {
+                HttpOptionsPanel.Visibility = Visibility.Visible;
+                ProbeButton.Visibility = Visibility.Visible;
+                ProbeButton.IsEnabled = true;
+                _debounceCts = new CancellationTokenSource();
+                _ = DebouncedHttpProbeAsync(normalized, _debounceCts.Token);
+            }
+
+            return;
+        }
+
+        HttpOptionsPanel.Visibility = Visibility.Visible;
+        ProbeButton.Visibility = Visibility.Visible;
+        ProbeButton.IsEnabled = false;
+        IsPrimaryButtonEnabled = false;
+        ProbePreviewCard.Visibility = Visibility.Collapsed;
     }
 
     private async void ProbeButton_Click(object sender, RoutedEventArgs e)
@@ -96,22 +163,103 @@ public sealed partial class AddDownloadDialog : ContentDialog
 
         CancelPendingProbe();
         _debounceCts = new CancellationTokenSource();
-        await ExecuteProbeAsync(normalized, _debounceCts.Token);
+        await ExecuteHttpProbeAsync(normalized, _debounceCts.Token);
     }
 
-    private async Task DebouncedProbeAsync(string url, CancellationToken ct)
+    private async Task InspectLocalTorrentFileAsync(string filePath)
+    {
+        ProbePreviewCard.Visibility = Visibility.Visible;
+        ProbeProgressRing.IsActive = true;
+        ProbeProgressRing.Visibility = Visibility.Visible;
+        ProbeStatusIcon.Visibility = Visibility.Collapsed;
+        RangeBadge.Visibility = Visibility.Collapsed;
+        ProbeTitleText.Text = "Reading .torrent metadata...";
+        ProbeSizeText.Text = Path.GetFileName(filePath);
+
+        try
+        {
+            var result = await _downloadManager.ProbeTorrentFileAsync(filePath);
+            _lastTorrentProbe = result;
+            _lastProbedTarget = filePath;
+
+            ProbeProgressRing.IsActive = false;
+            ProbeProgressRing.Visibility = Visibility.Collapsed;
+            ProbeStatusIcon.Glyph = result.FileCount > 1 ? "\uE8B7" : FormatHelper.GetFileIconGlyph(result.Name);
+            ProbeStatusIcon.Visibility = Visibility.Visible;
+
+            ProbeTitleText.Text = result.Name;
+            var sizeStr = result.TotalBytes.HasValue ? FormatHelper.FormatBytes(result.TotalBytes.Value) : "Unknown size";
+            var filesStr = result.FileCount == 1 ? "1 file" : $"{result.FileCount} files";
+            ProbeSizeText.Text = $"{sizeStr} · {filesStr}";
+
+            RangeBadge.Visibility = Visibility.Visible;
+            RangeBadge.Background = TorrentBg;
+            RangeBadgeText.Foreground = TorrentFg;
+            RangeBadgeText.Text = "BitTorrent";
+        }
+        catch (Exception ex)
+        {
+            IsPrimaryButtonEnabled = false;
+            ProbeProgressRing.IsActive = false;
+            ProbeProgressRing.Visibility = Visibility.Collapsed;
+            ProbeStatusIcon.Glyph = "\uE7BA";
+            ProbeStatusIcon.Visibility = Visibility.Visible;
+            RangeBadge.Visibility = Visibility.Collapsed;
+            ProbeTitleText.Text = "Invalid .torrent file";
+            ProbeSizeText.Text = ex.Message;
+        }
+    }
+
+    private void InspectMagnetLink(string magnetUri)
+    {
+        ProbePreviewCard.Visibility = Visibility.Visible;
+        ProbeProgressRing.IsActive = false;
+        ProbeProgressRing.Visibility = Visibility.Collapsed;
+        ProbeStatusIcon.Visibility = Visibility.Visible;
+
+        try
+        {
+            var result = _downloadManager.ProbeMagnetLink(magnetUri);
+            _lastTorrentProbe = result;
+            _lastProbedTarget = magnetUri;
+
+            ProbeStatusIcon.Glyph = "\uE774";
+            ProbeTitleText.Text = result.Name;
+
+            var trackers = result.TrackerCount > 0 ? $"{result.TrackerCount} trackers" : "DHT / PEX";
+            var hashPrefix = result.InfoHash.Length > 12 ? result.InfoHash[..12] : result.InfoHash;
+            ProbeSizeText.Text = result.TotalBytes.HasValue
+                ? $"{FormatHelper.FormatBytes(result.TotalBytes.Value)} · {trackers}"
+                : $"Hash {hashPrefix}… · {trackers}";
+
+            RangeBadge.Visibility = Visibility.Visible;
+            RangeBadge.Background = TorrentBg;
+            RangeBadgeText.Foreground = TorrentFg;
+            RangeBadgeText.Text = "Magnet link";
+        }
+        catch (Exception ex)
+        {
+            IsPrimaryButtonEnabled = false;
+            ProbeStatusIcon.Glyph = "\uE7BA";
+            RangeBadge.Visibility = Visibility.Collapsed;
+            ProbeTitleText.Text = "Invalid magnet link";
+            ProbeSizeText.Text = ex.Message;
+        }
+    }
+
+    private async Task DebouncedHttpProbeAsync(string url, CancellationToken ct)
     {
         try
         {
             await Task.Delay(450, ct);
-            await ExecuteProbeAsync(url, ct);
+            await ExecuteHttpProbeAsync(url, ct);
         }
         catch (OperationCanceledException)
         {
         }
     }
 
-    private async Task ExecuteProbeAsync(string url, CancellationToken ct)
+    private async Task ExecuteHttpProbeAsync(string url, CancellationToken ct)
     {
         ProbePreviewCard.Visibility = Visibility.Visible;
         ProbeProgressRing.IsActive = true;
@@ -127,8 +275,8 @@ public sealed partial class AddDownloadDialog : ContentDialog
             var result = await _downloadManager.ProbeAsync(url, headers, ct);
             ct.ThrowIfCancellationRequested();
 
-            _lastProbe = result;
-            _lastProbedUrl = url;
+            _lastHttpProbe = result;
+            _lastProbedTarget = url;
 
             ProbeProgressRing.IsActive = false;
             ProbeProgressRing.Visibility = Visibility.Collapsed;
@@ -194,19 +342,54 @@ public sealed partial class AddDownloadDialog : ContentDialog
 
     private void ContentDialog_PrimaryButtonClick(ContentDialog sender, ContentDialogButtonClickEventArgs args)
     {
-        if (!FormatHelper.TryNormalizeHttpUrl(UrlTextBox.Text, out var normalized))
+        var folder = string.IsNullOrWhiteSpace(FolderTextBox.Text)
+            ? _downloadManager.Settings.DefaultDownloadDirectory
+            : FolderTextBox.Text.Trim();
+
+        var raw = UrlTextBox.Text?.Trim() ?? string.Empty;
+
+        if (!string.IsNullOrWhiteSpace(_selectedTorrentFilePath) && File.Exists(_selectedTorrentFilePath))
+        {
+            ResultRequest = new DownloadRequest
+            {
+                TorrentFilePath = _selectedTorrentFilePath,
+                DestinationDirectory = folder,
+                PrefetchedTorrentProbe = _lastTorrentProbe
+            };
+            return;
+        }
+
+        if (DownloadRequest.IsLocalTorrentPath(raw))
+        {
+            ResultRequest = new DownloadRequest
+            {
+                TorrentFilePath = raw.Trim('"'),
+                DestinationDirectory = folder,
+                PrefetchedTorrentProbe = _lastTorrentProbe
+            };
+            return;
+        }
+
+        if (!FormatHelper.TryNormalizeDownloadTarget(raw, out var normalized, out var isMagnet))
         {
             args.Cancel = true;
             return;
         }
 
-        var folder = string.IsNullOrWhiteSpace(FolderTextBox.Text)
-            ? _downloadManager.Settings.DefaultDownloadDirectory
-            : FolderTextBox.Text.Trim();
+        if (isMagnet)
+        {
+            ResultRequest = new DownloadRequest
+            {
+                Url = normalized,
+                DestinationDirectory = folder,
+                PrefetchedTorrentProbe = _lastTorrentProbe
+            };
+            return;
+        }
 
         var customHeaders = BuildCustomHeaders();
-        var probe = string.Equals(_lastProbedUrl, normalized, StringComparison.OrdinalIgnoreCase)
-            ? _lastProbe
+        var probe = string.Equals(_lastProbedTarget, normalized, StringComparison.OrdinalIgnoreCase)
+            ? _lastHttpProbe
             : null;
 
         ResultRequest = new DownloadRequest

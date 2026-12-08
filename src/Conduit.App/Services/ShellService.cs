@@ -9,7 +9,7 @@ public sealed class ShellService
 {
     public void OpenFile(string? filePath)
     {
-        if (string.IsNullOrWhiteSpace(filePath) || !File.Exists(filePath))
+        if (string.IsNullOrWhiteSpace(filePath) || (!File.Exists(filePath) && !Directory.Exists(filePath)))
         {
             return;
         }
@@ -31,6 +31,16 @@ public sealed class ShellService
     {
         try
         {
+            if (!string.IsNullOrWhiteSpace(filePath) && Directory.Exists(filePath))
+            {
+                Process.Start(new ProcessStartInfo
+                {
+                    FileName = filePath,
+                    UseShellExecute = true
+                });
+                return;
+            }
+
             if (!string.IsNullOrWhiteSpace(filePath) && File.Exists(filePath))
             {
                 Process.Start(new ProcessStartInfo
@@ -73,7 +83,7 @@ public sealed class ShellService
         }
     }
 
-    public async Task<string?> TryGetClipboardHttpUrlAsync()
+    public async Task<string?> TryGetClipboardDownloadTargetAsync()
     {
         try
         {
@@ -81,7 +91,7 @@ public sealed class ShellService
             if (content.Contains(StandardDataFormats.WebLink))
             {
                 var uri = await content.GetWebLinkAsync();
-                if (uri is not null && FormatHelper.TryNormalizeHttpUrl(uri.ToString(), out var normalized))
+                if (uri is not null && FormatHelper.TryNormalizeDownloadTarget(uri.ToString(), out var normalized, out _))
                 {
                     return normalized;
                 }
@@ -90,7 +100,7 @@ public sealed class ShellService
             if (content.Contains(StandardDataFormats.Text))
             {
                 var text = await content.GetTextAsync();
-                if (FormatHelper.TryNormalizeHttpUrl(text, out var normalized))
+                if (FormatHelper.TryNormalizeDownloadTarget(text, out var normalized, out _))
                 {
                     return normalized;
                 }
@@ -114,5 +124,19 @@ public sealed class ShellService
 
         var folder = await picker.PickSingleFolderAsync();
         return folder?.Path;
+    }
+
+    public async Task<string?> PickTorrentFileAsync(nint windowHandle)
+    {
+        var picker = new FileOpenPicker
+        {
+            SuggestedStartLocation = PickerLocationId.Downloads,
+            ViewMode = PickerViewMode.List
+        };
+        picker.FileTypeFilter.Add(".torrent");
+        InitializeWithWindow.Initialize(picker, windowHandle);
+
+        var file = await picker.PickSingleFileAsync();
+        return file?.Path;
     }
 }

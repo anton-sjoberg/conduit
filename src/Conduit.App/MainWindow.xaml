@@ -111,7 +111,7 @@
                     IsOpen="{x:Bind ViewModel.IsClipboardBannerOpen, Mode=OneWay}"
                     Message="{x:Bind ViewModel.ClipboardDetectedUrl, Mode=OneWay}"
                     Severity="Informational"
-                    Title="URL detected in clipboard">
+                    Title="{x:Bind ViewModel.ClipboardBannerTitle, Mode=OneWay}">
                     <InfoBar.ActionButton>
                         <Button
                             Click="ClipboardDownloadButton_Click"

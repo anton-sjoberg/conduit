@@ -32,6 +32,15 @@ public sealed partial class SettingsViewModel : ObservableObject
     [ObservableProperty]
     public partial int SelectedThemeIndex { get; set; }
 
+    [ObservableProperty]
+    public partial bool EnableDht { get; set; } = true;
+
+    [ObservableProperty]
+    public partial bool SeedCompletedTorrents { get; set; }
+
+    [ObservableProperty]
+    public partial double MaxUploadMegabytesPerSecond { get; set; }
+
     public IReadOnlyList<string> ThemeOptions { get; } = ["System", "Light", "Dark"];
 
     public SettingsViewModel(DownloadManager downloadManager)
@@ -58,6 +67,11 @@ public sealed partial class SettingsViewModel : ObservableObject
                 "Dark" => 2,
                 _ => 0
             };
+            EnableDht = s.EnableDht;
+            SeedCompletedTorrents = s.SeedCompletedTorrents;
+            MaxUploadMegabytesPerSecond = s.MaxUploadSpeedBytesPerSecond > 0
+                ? Math.Round(s.MaxUploadSpeedBytesPerSecond / (1024.0 * 1024.0), 1)
+                : 0.0;
         }
         finally
         {
@@ -88,6 +102,10 @@ public sealed partial class SettingsViewModel : ObservableObject
             2 => "Dark",
             _ => "System"
         };
+        current.EnableDht = EnableDht;
+        current.SeedCompletedTorrents = SeedCompletedTorrents;
+        var upMbps = double.IsNaN(MaxUploadMegabytesPerSecond) ? 0.0 : Math.Clamp(MaxUploadMegabytesPerSecond, 0.0, 10_000.0);
+        current.MaxUploadSpeedBytesPerSecond = upMbps > 0.0 ? (long)(upMbps * 1024.0 * 1024.0) : 0;
 
         await _downloadManager.UpdateSettingsAsync(current);
         ThemeChanged?.Invoke(current.AppTheme);
@@ -100,4 +118,7 @@ public sealed partial class SettingsViewModel : ObservableObject
     partial void OnSpeedLimitMegabytesPerSecondChanged(double value) => _ = SaveAsync();
     partial void OnMonitorClipboardChanged(bool value) => _ = SaveAsync();
     partial void OnSelectedThemeIndexChanged(int value) => _ = SaveAsync();
+    partial void OnEnableDhtChanged(bool value) => _ = SaveAsync();
+    partial void OnSeedCompletedTorrentsChanged(bool value) => _ = SaveAsync();
+    partial void OnMaxUploadMegabytesPerSecondChanged(double value) => _ = SaveAsync();
 }

@@ -63,12 +63,29 @@ public static class FormatHelper
 
     public static string GetHostDisplay(string url)
     {
+        if (IsMagnetUri(url))
+        {
+            return "BitTorrent · Magnet";
+        }
+
         if (Uri.TryCreate(url, UriKind.Absolute, out var uri) && !string.IsNullOrEmpty(uri.Host))
         {
             return uri.Host;
         }
 
         return url;
+    }
+
+    public static bool IsMagnetUri(string? candidate)
+    {
+        if (string.IsNullOrWhiteSpace(candidate))
+        {
+            return false;
+        }
+
+        var trimmed = candidate.Trim();
+        return trimmed.StartsWith("magnet:?", StringComparison.OrdinalIgnoreCase)
+               && trimmed.Contains("xt=urn:", StringComparison.OrdinalIgnoreCase);
     }
 
     public static bool TryNormalizeHttpUrl(string? candidate, out string normalizedUrl)
@@ -96,6 +113,31 @@ public static class FormatHelper
         return false;
     }
 
+    public static bool TryNormalizeDownloadTarget(string? candidate, out string normalized, out bool isMagnet)
+    {
+        isMagnet = false;
+        normalized = string.Empty;
+        if (string.IsNullOrWhiteSpace(candidate))
+        {
+            return false;
+        }
+
+        var trimmed = candidate.Trim();
+        if (trimmed.Contains('\n') || trimmed.Contains('\r') || trimmed.Length > 8192)
+        {
+            return false;
+        }
+
+        if (IsMagnetUri(trimmed))
+        {
+            normalized = trimmed;
+            isMagnet = true;
+            return true;
+        }
+
+        return TryNormalizeHttpUrl(trimmed, out normalized);
+    }
+
     public static string GetFileIconGlyph(string fileName)
     {
         var ext = Path.GetExtension(fileName).ToLowerInvariant();
@@ -108,6 +150,7 @@ public static class FormatHelper
             ".mp3" or ".flac" or ".wav" or ".aac" or ".ogg" or ".m4a" => "\uE8D6",
             ".png" or ".jpg" or ".jpeg" or ".gif" or ".webp" or ".svg" or ".bmp" => "\uEB9F",
             ".pdf" or ".doc" or ".docx" or ".txt" or ".md" or ".epub" => "\uE8A5",
+            ".torrent" => "\uE774",
             _ => "\uE8A5"
         };
     }
