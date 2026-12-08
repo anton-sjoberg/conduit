@@ -2,6 +2,7 @@ using Conduit.Core.Models;
 using Conduit.Core.Networking;
 using Conduit.Core.Persistence;
 using Conduit.Core.Utilities;
+using MonoTorrent;
 
 namespace Conduit.Core.Engine;
 
@@ -12,10 +13,11 @@ public sealed class DownloadManager : IAsyncDisposable
     private readonly TokenBucketRateLimiter _rateLimiter;
     private readonly SettingsStore _settingsStore;
     private readonly CatalogStore _catalogStore;
+    private readonly TorrentEngineHost _torrentEngineHost;
     private readonly DownloadEngineOptions _options;
     private readonly Lock _jobsLock = new();
-    private readonly List<DownloadJob> _jobs = [];
-    private readonly Dictionary<Guid, DownloadJob> _jobMap = [];
+    private readonly List<IDownloadJob> _jobs = [];
+    private readonly Dictionary<Guid, IDownloadJob> _jobMap = [];
     private readonly HashSet<Guid> _runningIds = [];
     private readonly CancellationTokenSource _shutdownCts = new();
     private readonly SemaphoreSlim _catalogSaveGate = new(1, 1);
@@ -38,6 +40,7 @@ public sealed class DownloadManager : IAsyncDisposable
         _rateLimiter = new TokenBucketRateLimiter();
         _settingsStore = new SettingsStore(dataDirectory);
         _catalogStore = new CatalogStore(dataDirectory);
+        _torrentEngineHost = new TorrentEngineHost(dataDirectory, _options);
     }
 
     public ConduitSettings Settings
@@ -55,19 +58,27 @@ public sealed class DownloadManager : IAsyncDisposable
     {
         var loadedSettings = await _settingsStore.LoadAsync(ct).ConfigureAwait(false);
         ApplySettingsInMemory(loadedSettings);
+        await _torrentEngineHost.UpdateSettingsAsync(loadedSettings, ct).ConfigureAwait(false);
 
         var entries = await _catalogStore.LoadAsync(ct).ConfigureAwait(false);
-        var restored = new List<DownloadJob>(entries.Count);
+        var restored = new List<IDownloadJob>(entries.Count);
         foreach (var entry in entries)
         {
-            var job = await DownloadJob.RestoreAsync(
-                entry,
-                _httpClientProvider,
-                _prober,
-                _rateLimiter,
-                _options,
-                ct).ConfigureAwait(false);
-            restored.Add(job);
+            if (entry.Kind == DownloadKind.Torrent)
+            {
+                restored.Add(new TorrentDownloadJob(entry, _torrentEngineHost));
+            }
+            else
+            {
+                var job = await DownloadJob.RestoreAsync(
+                    entry,
+                    _httpClientProvider,
+                    _prober,
+                    _rateLimiter,
+                    _options,
+                    ct).ConfigureAwait(false);
+                restored.Add(job);
+            }
         }
 
         lock (_jobsLock)
@@ -90,6 +101,7 @@ public sealed class DownloadManager : IAsyncDisposable
         var sanitized = newSettings.Clone();
         ApplySettingsInMemory(sanitized);
         await _settingsStore.SaveAsync(sanitized, ct).ConfigureAwait(false);
+        await _torrentEngineHost.UpdateSettingsAsync(sanitized, ct).ConfigureAwait(false);
         PumpQueue();
     }
 
@@ -99,13 +111,44 @@ public sealed class DownloadManager : IAsyncDisposable
         CancellationToken ct = default) =>
         _prober.ProbeAsync(url, customHeaders, ct);
 
+    public async Task<TorrentProbeResult> ProbeTorrentFileAsync(string torrentFilePath, CancellationToken ct = default)
+    {
+        if (string.IsNullOrWhiteSpace(torrentFilePath) || !File.Exists(torrentFilePath))
+        {
+            throw new FileNotFoundException("Torrent file not found.", torrentFilePath);
+        }
+
+        ct.ThrowIfCancellationRequested();
+        var torrent = await Torrent.LoadAsync(torrentFilePath).ConfigureAwait(false);
+        return BuildTorrentProbeResult(torrent, torrentFilePath);
+    }
+
+    public TorrentProbeResult ProbeMagnetLink(string magnetUri)
+    {
+        if (!MagnetLink.TryParse(magnetUri?.Trim() ?? string.Empty, out var magnet))
+        {
+            throw new ArgumentException("Invalid magnet URI.", nameof(magnetUri));
+        }
+
+        var infoHash = magnet.InfoHashes.V1OrV2.ToHex();
+        var displayName = !string.IsNullOrWhiteSpace(magnet.Name)
+            ? magnet.Name
+            : $"magnet-{infoHash[..Math.Min(12, infoHash.Length)]}";
+
+        return new TorrentProbeResult(
+            Name: displayName,
+            InfoHash: infoHash,
+            TotalBytes: magnet.Size,
+            FileCount: 0,
+            TrackerCount: magnet.AnnounceUrls?.Count ?? 0,
+            IsMagnetOnly: true,
+            Source: magnetUri!.Trim(),
+            Files: []);
+    }
+
     public async Task<DownloadSnapshot> EnqueueAsync(DownloadRequest request, CancellationToken ct = default)
     {
         ArgumentNullException.ThrowIfNull(request);
-        if (string.IsNullOrWhiteSpace(request.Url))
-        {
-            throw new ArgumentException("Download URL cannot be empty.", nameof(request));
-        }
 
         ConduitSettings currentSettings;
         lock (_jobsLock)
@@ -119,30 +162,9 @@ public sealed class DownloadManager : IAsyncDisposable
 
         Directory.CreateDirectory(directory);
 
-        var initialFileName = !string.IsNullOrWhiteSpace(request.FileNameOverride)
-            ? request.FileNameOverride
-            : request.PrefetchedProbe?.FileName
-              ?? (Uri.TryCreate(request.Url, UriKind.Absolute, out var uri)
-                  ? FileNameSanitizer.ExtractFromUri(uri) ?? "download.bin"
-                  : "download.bin");
-
-        var connections = Math.Clamp(
-            request.ConnectionCount ?? currentSettings.DefaultConnectionsPerDownload,
-            1,
-            16);
-
-        var job = new DownloadJob(
-            Guid.NewGuid(),
-            request.Url.Trim(),
-            directory,
-            initialFileName,
-            connections,
-            request.CustomHeaders,
-            request.PrefetchedProbe,
-            _httpClientProvider,
-            _prober,
-            _rateLimiter,
-            _options);
+        IDownloadJob job = request.IsTorrentRequest
+            ? await CreateTorrentJobAsync(request, directory, ct).ConfigureAwait(false)
+            : CreateHttpJob(request, directory, currentSettings);
 
         if (!request.StartImmediately)
         {
@@ -165,6 +187,9 @@ public sealed class DownloadManager : IAsyncDisposable
 
         return job.GetSnapshot();
     }
+
+    public Task<bool> TryAddDirectTorrentPeerAsync(string infoHashHex, Uri peerUri, CancellationToken ct = default) =>
+        _torrentEngineHost.TryAddDirectPeerAsync(infoHashHex, peerUri, ct);
 
     public async Task PauseAsync(Guid id)
     {
@@ -237,16 +262,8 @@ public sealed class DownloadManager : IAsyncDisposable
         {
             await job.CancelAsync(deletePartialFiles: true).ConfigureAwait(false);
         }
-        else if (snapshotBefore.State != DownloadState.Completed)
-        {
-            AtomicFileWriter.TryDelete(snapshotBefore.TempFilePath);
-            AtomicFileWriter.TryDelete(snapshotBefore.TempFilePath + ".state");
-        }
 
-        if (deleteFileFromDisk && !string.IsNullOrWhiteSpace(snapshotBefore.FinalFilePath))
-        {
-            AtomicFileWriter.TryDelete(snapshotBefore.FinalFilePath);
-        }
+        await job.RemoveCleanupAsync(deleteFileFromDisk).ConfigureAwait(false);
 
         lock (_jobsLock)
         {
@@ -261,7 +278,7 @@ public sealed class DownloadManager : IAsyncDisposable
 
     public async Task PauseAllAsync()
     {
-        List<DownloadJob> toPause;
+        List<IDownloadJob> toPause;
         lock (_jobsLock)
         {
             toPause = _jobs
@@ -294,14 +311,20 @@ public sealed class DownloadManager : IAsyncDisposable
 
     public async Task ClearCompletedAsync()
     {
+        List<IDownloadJob> removed;
         lock (_jobsLock)
         {
-            var removed = _jobs.Where(j => j.State is DownloadState.Completed or DownloadState.Canceled).ToList();
+            removed = _jobs.Where(j => j.State is DownloadState.Completed or DownloadState.Canceled).ToList();
             foreach (var job in removed)
             {
                 _jobs.Remove(job);
                 _jobMap.Remove(job.Id);
             }
+        }
+
+        foreach (var job in removed)
+        {
+            await job.RemoveCleanupAsync(deleteDownloadedData: false).ConfigureAwait(false);
         }
 
         await SaveCatalogAsync().ConfigureAwait(false);
@@ -310,7 +333,7 @@ public sealed class DownloadManager : IAsyncDisposable
 
     public IReadOnlyList<DownloadSnapshot> GetSnapshots()
     {
-        List<DownloadJob> copy;
+        List<IDownloadJob> copy;
         lock (_jobsLock)
         {
             copy = [.. _jobs];
@@ -342,6 +365,120 @@ public sealed class DownloadManager : IAsyncDisposable
         }
     }
 
+    private DownloadJob CreateHttpJob(DownloadRequest request, string directory, ConduitSettings currentSettings)
+    {
+        if (string.IsNullOrWhiteSpace(request.Url))
+        {
+            throw new ArgumentException("Download URL cannot be empty.", nameof(request));
+        }
+
+        var initialFileName = !string.IsNullOrWhiteSpace(request.FileNameOverride)
+            ? request.FileNameOverride
+            : request.PrefetchedProbe?.FileName
+              ?? (Uri.TryCreate(request.Url, UriKind.Absolute, out var uri)
+                  ? FileNameSanitizer.ExtractFromUri(uri) ?? "download.bin"
+                  : "download.bin");
+
+        var connections = Math.Clamp(
+            request.ConnectionCount ?? currentSettings.DefaultConnectionsPerDownload,
+            1,
+            16);
+
+        return new DownloadJob(
+            Guid.NewGuid(),
+            request.Url.Trim(),
+            directory,
+            initialFileName,
+            connections,
+            request.CustomHeaders,
+            request.PrefetchedProbe,
+            _httpClientProvider,
+            _prober,
+            _rateLimiter,
+            _options);
+    }
+
+    private async Task<TorrentDownloadJob> CreateTorrentJobAsync(DownloadRequest request, string directory, CancellationToken ct)
+    {
+        var id = Guid.NewGuid();
+        Directory.CreateDirectory(_torrentEngineHost.TorrentsStorageDirectory);
+
+        var sourceTorrentPath = !string.IsNullOrWhiteSpace(request.TorrentFilePath)
+            ? request.TorrentFilePath.Trim().Trim('"')
+            : (DownloadRequest.IsLocalTorrentPath(request.Url) ? request.Url.Trim().Trim('"') : null);
+
+        if (request.TorrentBytes is { Length: > 0 } || !string.IsNullOrWhiteSpace(sourceTorrentPath))
+        {
+            var cachedPath = Path.Combine(_torrentEngineHost.TorrentsStorageDirectory, $"{id:N}.torrent");
+            if (request.TorrentBytes is { Length: > 0 })
+            {
+                await File.WriteAllBytesAsync(cachedPath, request.TorrentBytes, ct).ConfigureAwait(false);
+            }
+            else if (sourceTorrentPath is not null)
+            {
+                File.Copy(sourceTorrentPath, cachedPath, overwrite: true);
+            }
+
+            var torrent = await Torrent.LoadAsync(cachedPath).ConfigureAwait(false);
+            var infoHash = torrent.InfoHashes.V1OrV2.ToHex();
+            var magnetLink = new MagnetLink(torrent.InfoHashes, torrent.Name);
+            var sourceDisplay = !string.IsNullOrWhiteSpace(request.Url) && DownloadRequest.IsMagnetUri(request.Url)
+                ? request.Url.Trim()
+                : magnetLink.ToV1String();
+
+            var displayName = !string.IsNullOrWhiteSpace(request.FileNameOverride)
+                ? request.FileNameOverride
+                : torrent.Name;
+
+            return new TorrentDownloadJob(
+                id,
+                sourceDisplay,
+                cachedPath,
+                directory,
+                displayName,
+                infoHash,
+                torrent.Size,
+                torrent.Files.Count,
+                _torrentEngineHost);
+        }
+
+        var magnetUri = request.Url.Trim();
+        var probe = request.PrefetchedTorrentProbe ?? ProbeMagnetLink(magnetUri);
+        var magnetName = !string.IsNullOrWhiteSpace(request.FileNameOverride)
+            ? request.FileNameOverride
+            : probe.Name;
+
+        return new TorrentDownloadJob(
+            id,
+            magnetUri,
+            cachedTorrentFilePath: null,
+            directory,
+            magnetName,
+            probe.InfoHash,
+            probe.TotalBytes,
+            Math.Max(1, probe.FileCount),
+            _torrentEngineHost);
+    }
+
+    private static TorrentProbeResult BuildTorrentProbeResult(Torrent torrent, string source)
+    {
+        var files = torrent.Files
+            .Select(f => new TorrentFilePreview(f.Path, f.Length))
+            .ToList();
+
+        var trackerCount = torrent.AnnounceUrls.Sum(tier => tier.Count);
+
+        return new TorrentProbeResult(
+            Name: torrent.Name,
+            InfoHash: torrent.InfoHashes.V1OrV2.ToHex(),
+            TotalBytes: torrent.Size,
+            FileCount: files.Count,
+            TrackerCount: trackerCount,
+            IsMagnetOnly: false,
+            Source: source,
+            Files: files);
+    }
+
     private void ApplySettingsInMemory(ConduitSettings settings)
     {
         lock (_jobsLock)
@@ -359,7 +496,7 @@ public sealed class DownloadManager : IAsyncDisposable
             return;
         }
 
-        List<DownloadJob> toStart = [];
+        List<IDownloadJob> toStart = [];
         lock (_jobsLock)
         {
             var maxConcurrent = Math.Clamp(_settings.MaxConcurrentDownloads, 1, 10);
@@ -368,7 +505,6 @@ public sealed class DownloadManager : IAsyncDisposable
                 return;
             }
 
-            // Start oldest queued items first (FIFO), since newest are inserted at index 0.
             for (var i = _jobs.Count - 1; i >= 0 && _runningIds.Count < maxConcurrent; i--)
             {
                 var job = _jobs[i];
@@ -385,7 +521,7 @@ public sealed class DownloadManager : IAsyncDisposable
         }
     }
 
-    private async Task RunJobAndNotifyAsync(DownloadJob job)
+    private async Task RunJobAndNotifyAsync(IDownloadJob job)
     {
         try
         {
@@ -415,7 +551,7 @@ public sealed class DownloadManager : IAsyncDisposable
         }
     }
 
-    private DownloadJob? GetJob(Guid id)
+    private IDownloadJob? GetJob(Guid id)
     {
         lock (_jobsLock)
         {
@@ -438,7 +574,6 @@ public sealed class DownloadManager : IAsyncDisposable
         }
         catch
         {
-            // Catalog persistence is best-effort on transient I/O errors.
         }
         finally
         {
@@ -456,7 +591,7 @@ public sealed class DownloadManager : IAsyncDisposable
         _disposed = true;
         await _shutdownCts.CancelAsync().ConfigureAwait(false);
 
-        List<DownloadJob> jobsCopy;
+        List<IDownloadJob> jobsCopy;
         lock (_jobsLock)
         {
             jobsCopy = [.. _jobs];
@@ -465,6 +600,7 @@ public sealed class DownloadManager : IAsyncDisposable
         await Task.WhenAll(jobsCopy.Select(j => j.PauseAsync())).ConfigureAwait(false);
         await SaveCatalogAsync().ConfigureAwait(false);
 
+        await _torrentEngineHost.DisposeAsync().ConfigureAwait(false);
         _httpClientProvider.Dispose();
         _shutdownCts.Dispose();
         _catalogSaveGate.Dispose();

@@ -24,4 +24,11 @@ public sealed record DownloadSnapshot(
     DateTimeOffset CreatedAt,
     DateTimeOffset? CompletedAt,
     IReadOnlyList<SegmentSnapshot> Segments,
-    IReadOnlyDictionary<string, string>? CustomHeaders);
+    IReadOnlyDictionary<string, string>? CustomHeaders,
+    DownloadKind Kind = DownloadKind.Http,
+    int ConnectedPeers = 0,
+    int ConnectedSeeds = 0,
+    double UploadSpeedBytesPerSecond = 0,
+    string? InfoHash = null,
+    int FileCount = 1,
+    string? TorrentFilePath = null);

@@ -1,3 +1,5 @@
+using System.Net;
+
 namespace Conduit.Core.Engine;
 
 public sealed class DownloadEngineOptions
@@ -11,4 +13,11 @@ public sealed class DownloadEngineOptions
     public TimeSpan CheckpointInterval { get; init; } = TimeSpan.FromMilliseconds(500);
     public TimeSpan ReadTimeout { get; init; } = TimeSpan.FromSeconds(30);
     public TimeSpan ProbeTimeout { get; init; } = TimeSpan.FromSeconds(20);
+
+    // BitTorrent engine options (overridable for isolated loopback tests)
+    public bool EnableTorrentPortForwarding { get; init; } = true;
+    public bool EnableTorrentLocalPeerDiscovery { get; init; } = true;
+    public bool EnableTorrentDht { get; init; } = true;
+    public IPAddress? TorrentBindAddress { get; init; }
+    public bool UsePartialTorrentFiles { get; init; } = true;
 }

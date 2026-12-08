@@ -30,6 +30,7 @@ public sealed class DownloadStateFile
 public sealed class DownloadCatalogEntry
 {
     public Guid Id { get; set; }
+    public DownloadKind Kind { get; set; } = DownloadKind.Http;
     public string Url { get; set; } = string.Empty;
     public string ResolvedUrl { get; set; } = string.Empty;
     public string FileName { get; set; } = string.Empty;
@@ -37,6 +38,9 @@ public sealed class DownloadCatalogEntry
     public string? FinalFilePath { get; set; }
     public string TempFilePath { get; set; } = string.Empty;
     public string StateFilePath { get; set; } = string.Empty;
+    public string? TorrentFilePath { get; set; }
+    public string? InfoHash { get; set; }
+    public int FileCount { get; set; } = 1;
     public DownloadState State { get; set; }
     public long BytesDownloaded { get; set; }
     public long? TotalBytes { get; set; }

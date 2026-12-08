@@ -11,7 +11,7 @@ namespace Conduit.Core.Engine;
 
 internal sealed class DownloadRestartRequiredException(string message) : Exception(message);
 
-internal sealed class DownloadJob
+internal sealed class DownloadJob : IDownloadJob
 {
     private enum StopReason
     {
@@ -54,6 +54,7 @@ internal sealed class DownloadJob
     private DownloadProbeResult? _prefetchedProbe;
 
     public Guid Id { get; }
+    public DownloadKind Kind => DownloadKind.Http;
     public string Url { get; }
     public DateTimeOffset CreatedAt { get; }
     public Dictionary<string, string>? CustomHeaders { get; }
@@ -426,6 +427,23 @@ internal sealed class DownloadJob
             _state = DownloadState.Queued;
             _speedMeter.Reset();
         }
+    }
+
+    public Task RemoveCleanupAsync(bool deleteDownloadedData)
+    {
+        var snap = GetSnapshot();
+        if (snap.State != DownloadState.Completed)
+        {
+            AtomicFileWriter.TryDelete(snap.TempFilePath);
+            AtomicFileWriter.TryDelete(snap.TempFilePath + ".state");
+        }
+
+        if (deleteDownloadedData && !string.IsNullOrWhiteSpace(snap.FinalFilePath))
+        {
+            AtomicFileWriter.TryDelete(snap.FinalFilePath);
+        }
+
+        return Task.CompletedTask;
     }
 
     public Task RunAsync(CancellationToken managerShutdownToken)

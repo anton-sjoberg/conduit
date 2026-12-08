@@ -14,6 +14,12 @@ public sealed class ConduitSettings
     public int? WindowX { get; set; }
     public int? WindowY { get; set; }
 
+    // BitTorrent settings
+    public bool EnableDht { get; set; } = true;
+    public bool SeedCompletedTorrents { get; set; }
+    public long MaxUploadSpeedBytesPerSecond { get; set; }
+    public int TorrentListenPort { get; set; }
+
     public static string GetDefaultDownloadsFolder()
     {
         var userProfile = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
@@ -33,6 +39,10 @@ public sealed class ConduitSettings
         WindowWidth = Math.Max(640, WindowWidth),
         WindowHeight = Math.Max(480, WindowHeight),
         WindowX = WindowX,
-        WindowY = WindowY
+        WindowY = WindowY,
+        EnableDht = EnableDht,
+        SeedCompletedTorrents = SeedCompletedTorrents,
+        MaxUploadSpeedBytesPerSecond = Math.Max(0, MaxUploadSpeedBytesPerSecond),
+        TorrentListenPort = Math.Clamp(TorrentListenPort, 0, 65535)
     };
 }
